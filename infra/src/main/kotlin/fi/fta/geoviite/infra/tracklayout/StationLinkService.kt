@@ -1,15 +1,20 @@
 package fi.fta.geoviite.infra.tracklayout
 
+import com.github.benmanes.caffeine.cache.Cache
+import com.github.benmanes.caffeine.cache.Caffeine
 import fi.fta.geoviite.infra.aspects.GeoviiteService
 import fi.fta.geoviite.infra.common.IntId
 import fi.fta.geoviite.infra.common.LayoutBranch
 import fi.fta.geoviite.infra.common.LayoutContext
 import fi.fta.geoviite.infra.common.TrackMeter
+import fi.fta.geoviite.infra.configuration.ManualCacheStatsProvider
+import fi.fta.geoviite.infra.configuration.layoutCacheDuration
 import fi.fta.geoviite.infra.geocoding.GeocodingContext
 import fi.fta.geoviite.infra.geocoding.GeocodingService
 import fi.fta.geoviite.infra.math.IntersectType
 import fi.fta.geoviite.infra.math.Point
 import fi.fta.geoviite.infra.publication.ValidationContext
+import fi.fta.geoviite.infra.publication.ValidationVersions
 import fi.fta.geoviite.infra.ratko.model.OperationalPointRatoType
 import fi.fta.geoviite.infra.tracklayout.StationLinkIssueType.SUSPICIOUSLY_LONG_ROUTE
 import fi.fta.geoviite.infra.tracklayout.StationLinkIssueType.UNREACHABLE_STATION_MIDPOINT
@@ -34,7 +39,30 @@ class StationLinkService(
     private val locationTrackService: LocationTrackService,
     private val geocodingService: GeocodingService,
     private val routingService: RoutingService,
-) {
+) : ManualCacheStatsProvider {
+    private data class ValidationCacheKey(
+        val publicationSet: ValidationVersions,
+        val candidateChangeTimes: ValidationChangeTimes,
+        val baseChangeTimes: ValidationChangeTimes,
+    )
+
+    private data class ValidationChangeTimes(
+        val track: Instant,
+        val switch: Instant,
+        val operationalPoint: Instant,
+        val trackNumber: Instant,
+        val kmPost: Instant,
+    )
+
+    private val validationIssuesCache:
+        Cache<
+            ValidationCacheKey,
+            Map<IntId<OperationalPoint>, List<StationLinkIssue>>,
+        > =
+        Caffeine.newBuilder().maximumSize(10).expireAfterAccess(layoutCacheDuration).recordStats().build()
+
+    override fun cacheStats() = mapOf("station-link-validation-issues" to validationIssuesCache.stats())
+
     fun getStationLinks(
         branch: LayoutBranch,
         moment: Instant,
@@ -75,6 +103,40 @@ class StationLinkService(
                     issues = issues,
                 )
             }
+
+    fun getStationLinkIssuesByOperationalPoint(
+        context: ValidationContext
+    ): Map<IntId<OperationalPoint>, List<StationLinkIssue>> =
+        validationIssuesCache.get(validationCacheKey(context)) {
+            getStationLinks(context)
+                .issues
+                .flatMap { issue ->
+                    listOfNotNull(issue.operationalPointId, issue.otherOperationalPointId).map { opId -> opId to issue }
+                }
+                .groupBy({ it.first }, { it.second })
+        }
+
+    private fun validationCacheKey(context: ValidationContext): ValidationCacheKey {
+        val candidateContext = context.target.candidateContext
+        val baseContext = context.target.baseContext
+        val candidateChangeTimes = validationChangeTimes(context, candidateContext)
+        return ValidationCacheKey(
+            publicationSet = context.publicationSet,
+            candidateChangeTimes = candidateChangeTimes,
+            baseChangeTimes =
+                if (baseContext == candidateContext) candidateChangeTimes
+                else validationChangeTimes(context, baseContext),
+        )
+    }
+
+    private fun validationChangeTimes(context: ValidationContext, layoutContext: LayoutContext) =
+        ValidationChangeTimes(
+            track = context.locationTrackDao.fetchChangeTime(layoutContext),
+            switch = context.switchDao.fetchChangeTime(layoutContext),
+            operationalPoint = context.operationalPointDao.fetchChangeTime(layoutContext),
+            trackNumber = context.trackNumberDao.fetchChangeTime(layoutContext),
+            kmPost = context.kmPostDao.fetchChangeTime(layoutContext),
+        )
 
     private fun getLinkData(
         branch: LayoutBranch,

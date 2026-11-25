@@ -219,15 +219,29 @@ constructor(
         assertEquals(emptyList<StationLinkIssue>(), validationContext().getStationLinkIssuesByOperationalPoint(op3.id))
     }
 
+    @Test
+    fun `station link validation cache invalidates when base context changes`() {
+        val target = MergeFromDesign(testDBService.createDesignBranch())
+        val cacheName = "station-link-validation-issues"
+
+        stationLinkService.getStationLinkIssuesByOperationalPoint(validationContext(target = target))
+        val missCount = stationLinkService.cacheStats().getValue(cacheName).missCount()
+
+        mainDraftContext.createLayoutTrackNumber()
+
+        stationLinkService.getStationLinkIssuesByOperationalPoint(validationContext(target = target))
+        assertEquals(missCount + 1, stationLinkService.cacheStats().getValue(cacheName).missCount())
+    }
+
     private fun validationContext(
         branch: LayoutBranch = LayoutBranch.main,
+        target: LayoutContextTransition = LayoutContextTransition.publicationIn(branch),
         trackNumbers: List<IntId<LayoutTrackNumber>> = listOf(),
         locationTracks: List<IntId<LocationTrack>> = listOf(),
         switches: List<IntId<LayoutSwitch>> = listOf(),
         kmPosts: List<IntId<LayoutKmPost>> = listOf(),
         operationalPoints: List<IntId<OperationalPoint>> = listOf(),
     ): ValidationContext {
-        val target = LayoutContextTransition.publicationIn(branch)
         val candidateContext = target.candidateContext
         return ValidationContext(
             trackNumberDao = trackNumberDao,
@@ -250,9 +264,13 @@ constructor(
                     locationTracks = locationTrackDao.fetchCandidateVersions(candidateContext, locationTracks),
                     switches = switchDao.fetchCandidateVersions(candidateContext, switches),
                     operationalPoints = operationalPointDao.fetchCandidateVersions(candidateContext, operationalPoints),
-                    splits = splitService.fetchPublicationVersions(branch, locationTracks, switches),
+                    splits = splitService.fetchPublicationVersions(target.candidateBranch, locationTracks, switches),
                     trackBoundaryMoves =
-                        trackBoundaryMoveService.fetchPublicationVersions(branch, locationTracks, switches),
+                        trackBoundaryMoveService.fetchPublicationVersions(
+                            target.candidateBranch,
+                            locationTracks,
+                            switches,
+                        ),
                 ),
         )
     }
