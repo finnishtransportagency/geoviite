@@ -30,6 +30,7 @@ import org.jgrapht.Graph
 import org.jgrapht.alg.shortestpath.DijkstraShortestPath
 import org.jgrapht.graph.AsGraphUnion
 import org.jgrapht.graph.DirectedWeightedMultigraph
+import org.jgrapht.traverse.ClosestFirstIterator
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
@@ -349,10 +350,125 @@ internal constructor(
 
     fun findPath(start: PointNearTrack, end: PointNearTrack): Route? {
         val edges = findPathEdges(start, end)
-        return edges
-            ?.flatMap { edge -> toRouteSections(edge, setOf(start.track.id as IntId, end.track.id as IntId)) }
-            ?.let(::compress)
-            ?.let(::Route)
+        return edges?.let { routeFromEdges(it, start, end) }
+    }
+
+    fun findPathsFrom(start: PointNearTrack, ends: List<PointNearTrack>): List<Route?> {
+        if (ends.isEmpty()) return emptyList()
+
+        val (startEdge, startMRange) = start.getEdge()
+        val startEdgeM = start.closestPoint.m.toEdgeM(startMRange.min)
+        val graphTargetEdges = linkedMapOf<TrackMidPointVertex, Pair<DbLayoutEdge, Range<LineM<LocationTrackM>>>>()
+        val graphTargetIndices = linkedMapOf<TrackMidPointVertex, MutableList<Int>>()
+        val pathsByEnd = arrayOfNulls<List<RoutingEdge>>(ends.size)
+
+        findDirectPathsAndCollectGraphTargets(
+            ends,
+            startEdge,
+            startEdgeM,
+            pathsByEnd,
+            graphTargetEdges,
+            graphTargetIndices,
+        )
+
+        if (graphTargetEdges.isNotEmpty()) {
+            findAndAssignPathsToGraphTargets(
+                start,
+                startEdge,
+                startMRange,
+                graphTargetEdges,
+                graphTargetIndices,
+                pathsByEnd,
+            )
+        }
+
+        return ends.mapIndexed { index, end -> pathsByEnd[index]?.let { routeFromEdges(it, start, end) } }
+    }
+
+    private fun findDirectPathsAndCollectGraphTargets(
+        ends: List<PointNearTrack>,
+        startEdge: DbLayoutEdge,
+        startEdgeM: LineM<EdgeM>,
+        pathsByEnd: Array<List<RoutingEdge>?>,
+        graphTargetEdges: LinkedHashMap<TrackMidPointVertex, Pair<DbLayoutEdge, Range<LineM<LocationTrackM>>>>,
+        graphTargetIndices: LinkedHashMap<TrackMidPointVertex, MutableList<Int>>,
+    ) {
+        ends.forEachIndexed { index, end ->
+            val (endEdge, endMRange) = end.getEdge()
+            val endEdgeM = end.closestPoint.m.toEdgeM(endMRange.min)
+            val directPath = findDirectPathEdges(startEdge, startEdgeM, endEdge, endEdgeM)
+            if (directPath != null) {
+                pathsByEnd[index] = directPath
+            } else {
+                val target = TrackMidPointVertex(end.track.id as IntId, end.closestPoint.m, OUT)
+                graphTargetEdges.getOrPut(target) { endEdge to endMRange }
+                graphTargetIndices.getOrPut(target) { mutableListOf() }.add(index)
+            }
+        }
+    }
+
+    private fun findAndAssignPathsToGraphTargets(
+        start: PointNearTrack,
+        startEdge: DbLayoutEdge,
+        startMRange: Range<LineM<LocationTrackM>>,
+        graphTargetEdges: LinkedHashMap<TrackMidPointVertex, Pair<DbLayoutEdge, Range<LineM<LocationTrackM>>>>,
+        graphTargetIndices: LinkedHashMap<TrackMidPointVertex, MutableList<Int>>,
+        pathsByEnd: Array<List<RoutingEdge>?>,
+    ) {
+        val startVertex = TrackMidPointVertex(start.track.id as IntId, start.closestPoint.m, IN)
+        val tmpGraph =
+            buildTempRoutingGraph(
+                startVertex,
+                startEdge to startMRange,
+                graphTargetEdges.map { (target, edgeWithM) -> target to edgeWithM },
+            )
+        val routingGraph = AsGraphUnion(jgraph, tmpGraph)
+        val dijkstra = ClosestFirstIterator(routingGraph, startVertex)
+        dijkstra.setCrossComponentTraversal(false)
+        val unsettledTargets = graphTargetEdges.keys.toMutableSet()
+        val pathsByTarget = mutableMapOf<TrackMidPointVertex, List<RoutingEdge>>()
+
+        while (dijkstra.hasNext() && unsettledTargets.isNotEmpty()) {
+            val vertex = dijkstra.next()
+            if (vertex is TrackMidPointVertex && unsettledTargets.remove(vertex)) {
+                pathsByTarget[vertex] = findPathEdges(routingGraph, dijkstra, startVertex, vertex)
+            }
+        }
+
+        graphTargetIndices.forEach { (target, indices) ->
+            pathsByTarget[target]
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { pathEdges -> indices.forEach { index -> pathsByEnd[index] = pathEdges } }
+        }
+    }
+
+    private fun routeFromEdges(
+        edges: List<RoutingEdge>,
+        start: PointNearTrack,
+        end: PointNearTrack,
+    ): Route =
+        edges
+            .flatMap { edge -> toRouteSections(edge, setOf(start.track.id as IntId, end.track.id as IntId)) }
+            .let(::compress)
+            .let(::Route)
+
+    private fun findPathEdges(
+        graph: Graph<RoutingVertex, RoutingEdge>,
+        iterator: ClosestFirstIterator<RoutingVertex, RoutingEdge>,
+        start: RoutingVertex,
+        end: RoutingVertex,
+    ): List<RoutingEdge> {
+        val reversePath = mutableListOf<RoutingEdge>()
+        var vertex = end
+        while (vertex != start) {
+            val edge =
+                requireNotNull(iterator.getSpanningTreeEdge(vertex)) {
+                    "Missing shortest-path predecessor for settled routing vertex: $vertex"
+                }
+            reversePath.add(edge)
+            vertex = graph.getEdgeSource(edge)
+        }
+        return reversePath.asReversed().map { edge -> if (edge is TemporaryRoutingEdge) edge.routingEdge else edge }
     }
 
     private fun compress(sections: List<RouteSection>): List<RouteSection> =
@@ -522,58 +638,62 @@ internal constructor(
         val (endEdge, endMRange) = end.getEdge()
         val startEdgeM = start.closestPoint.m.toEdgeM(startMRange.min)
         val endEdgeM = end.closestPoint.m.toEdgeM(endMRange.min)
+        findDirectPathEdges(startEdge, startEdgeM, endEdge, endEdgeM)?.let {
+            return it
+        }
 
+        val startVertex = TrackMidPointVertex(start.track.id as IntId, start.closestPoint.m, IN)
+        val endVertex = TrackMidPointVertex(end.track.id as IntId, end.closestPoint.m, OUT)
+        val tmpGraph =
+            buildTempRoutingGraph(
+                startVertex,
+                startEdge to startMRange,
+                listOf(endVertex to (endEdge to endMRange)),
+            )
+        val dijkstra = DijkstraShortestPath(AsGraphUnion(jgraph, tmpGraph))
+        return dijkstra
+            .getPath(startVertex, endVertex)
+            ?.edgeList
+            ?.filterNotNull()
+            ?.map { edge -> if (edge is TemporaryRoutingEdge) edge.routingEdge else edge }
+            ?.takeIf { it.isNotEmpty() }
+    }
+
+    private fun findDirectPathEdges(
+        startEdge: DbLayoutEdge,
+        startEdgeM: LineM<EdgeM>,
+        endEdge: DbLayoutEdge,
+        endEdgeM: LineM<EdgeM>,
+    ): List<RoutingEdge>? {
         val startEdgeData = edgeData.getValue(startEdge.id)
         val endEdgeData = edgeData.getValue(endEdge.id)
-        val sharedSwitches = startEdgeData.switchConnections.keys.intersect(endEdgeData.switchConnections.keys)
 
         return when {
-            // Special case: no distance between points -> no need for path
             startEdge.id == endEdge.id && abs(startEdgeM - endEdgeM).distance < LAYOUT_M_DELTA -> emptyList()
-
-            // Special case: on the same edge -> a direct single-step path along the edge is the shortest
             startEdge.id == endEdge.id -> {
                 val mRange = Range(minOf(startEdgeM, endEdgeM), maxOf(startEdgeM, endEdgeM))
                 val direction = if (startEdgeM <= endEdgeM) UP else DOWN
                 listOf(PartialTrackEdge(startEdge.id, direction, mRange))
             }
-
-            // Special case: on the same switch alignment -> a direct path along switch-alignment edges is the shortest
-            sharedSwitches.isNotEmpty() -> {
-                val connection = sharedSwitches.first()
-                val startSwitchEdge = startEdgeData.switchConnections.getValue(connection)
-                val endSwitchEdge = endEdgeData.switchConnections.getValue(connection)
-                val startSwitchM = startSwitchEdge.toSwitchM(startEdgeM)
-                val endSwitchM = endSwitchEdge.toSwitchM(endEdgeM)
-                val switchMRange = Range(minOf(startSwitchM, endSwitchM), maxOf(startSwitchM, endSwitchM))
-                val switchDirection = if (startSwitchM <= endSwitchM) UP else DOWN
-                listOf(PartialSwitchInternalEdge(connection, switchDirection, switchMRange))
-            }
-
-            // The actual pathfinding case
             else -> {
-                // Create a second temp graph for the things in this routing
-                val startVertex = TrackMidPointVertex(start.track.id as IntId, start.closestPoint.m, IN)
-                val endVertex = TrackMidPointVertex(end.track.id as IntId, end.closestPoint.m, OUT)
-                val tmpGraph =
-                    buildTempRoutingGraph(startVertex, endVertex, startEdge to startMRange, endEdge to endMRange)
-                // Route the start->end in a union graph of the main graph + temp additions
-                val dijkstra = DijkstraShortestPath(AsGraphUnion(jgraph, tmpGraph))
-                dijkstra
-                    .getPath(startVertex, endVertex)
-                    ?.edgeList
-                    ?.filterNotNull()
-                    ?.map { edge -> if (edge is TemporaryRoutingEdge) edge.routingEdge else edge }
-                    ?.takeIf { it.isNotEmpty() }
+                val sharedSwitches = startEdgeData.switchConnections.keys.intersect(endEdgeData.switchConnections.keys)
+                sharedSwitches.firstOrNull()?.let { connection ->
+                    val startSwitchEdge = startEdgeData.switchConnections.getValue(connection)
+                    val endSwitchEdge = endEdgeData.switchConnections.getValue(connection)
+                    val startSwitchM = startSwitchEdge.toSwitchM(startEdgeM)
+                    val endSwitchM = endSwitchEdge.toSwitchM(endEdgeM)
+                    val switchMRange = Range(minOf(startSwitchM, endSwitchM), maxOf(startSwitchM, endSwitchM))
+                    val switchDirection = if (startSwitchM <= endSwitchM) UP else DOWN
+                    listOf(PartialSwitchInternalEdge(connection, switchDirection, switchMRange))
+                }
             }
         }
     }
 
     private fun buildTempRoutingGraph(
         fromVertex: TrackMidPointVertex,
-        toVertex: TrackMidPointVertex,
         fromEdgeWithM: Pair<DbLayoutEdge, Range<LineM<LocationTrackM>>>,
-        toEdgeWithM: Pair<DbLayoutEdge, Range<LineM<LocationTrackM>>>,
+        toVerticesWithEdges: List<Pair<TrackMidPointVertex, Pair<DbLayoutEdge, Range<LineM<LocationTrackM>>>>>,
     ): DirectedWeightedMultigraph<RoutingVertex, RoutingEdge> {
         val graph = DirectedWeightedMultigraph<RoutingVertex, RoutingEdge>(RoutingEdge::class.java)
 
@@ -622,7 +742,7 @@ internal constructor(
             }
 
         connect(fromVertex, OUT, fromEdgeWithM)
-        connect(toVertex, IN, toEdgeWithM)
+        toVerticesWithEdges.forEach { (toVertex, toEdgeWithM) -> connect(toVertex, IN, toEdgeWithM) }
 
         return graph
     }

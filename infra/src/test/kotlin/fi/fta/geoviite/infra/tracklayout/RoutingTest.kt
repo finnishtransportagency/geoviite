@@ -167,80 +167,14 @@ class RoutingTest {
 
     @Test
     fun `A sane topology graph is created for a simple track layout`() {
-        val structure1 = switchStructureYV60_300_1_9()
-        val structure2 = switchStructureRR54_4x1_9()
-        val structures = mapOf(structure1.id to structure1, structure2.id to structure2)
-
-        val switch1Id = IntId<LayoutSwitch>(1)
-        val switch2Id = IntId<LayoutSwitch>(2)
-        val switch1 = switch(id = switch1Id, name = "Switch1", structureId = structure1.id)
-        val switch2 = switch(id = switch2Id, name = "Switch2", structureId = structure2.id)
-
-        // Build the following tracks
-        //  Track1: Start at nowhere, connect to switch 1 joint 1, go through the switch and end at joint 2
-        //  Track2 (Continuing): Start where track 1 ended (switch 1 joint 2) and continue to end at switch 2 joint 4
-        //  Track3 (Branching): start at switch1 joint 1, go through the switch, continue a bit to end at nowhere
-
-        val track1StartNode = DbTrackBoundaryNode(IntId(10), TrackBoundary(IntId(1), START), null, UUID(0L, 10L))
-        val switch1StartNode = DbSwitchNode(IntId(11), switchLinkYV(IntId(1), 1), null, UUID(0L, 11L))
-        val switch1StraightEndNode = DbSwitchNode(IntId(12), switchLinkYV(IntId(1), 2), null, UUID(0L, 12L))
-        val switch1BranchEndNode = DbSwitchNode(IntId(13), switchLinkYV(IntId(1), 3), null, UUID(0L, 13L))
-        val switch2StartNode = DbSwitchNode(IntId(14), switchLinkYV(IntId(2), 4), null, UUID(0L, 14L))
-        val track3EndNode = DbTrackBoundaryNode(IntId(15), TrackBoundary(IntId(3), END), null, UUID(0L, 15L))
-
-        val track1StartEdge =
-            DbLayoutEdge(
-                id = IntId(10000),
-                extId = UUID(1L, 10000L),
-                startNode = DbNodeConnection(NodePortType.A, track1StartNode),
-                endNode = DbNodeConnection(NodePortType.B, switch1StartNode),
-                segments = listOf(segment(Point(0.0, 0.0), Point(100.0, 0.0))),
-            )
-        val switch1InnerMainEdge =
-            DbLayoutEdge(
-                id = IntId(10001),
-                extId = UUID(1L, 10001L),
-                startNode = DbNodeConnection(NodePortType.A, switch1StartNode),
-                endNode = DbNodeConnection(NodePortType.A, switch1StraightEndNode),
-                segments = listOf(segment(Point(100.0, 0.0), Point(200.0, 0.0))),
-            )
-        val switch1InnerBranchEdge =
-            DbLayoutEdge(
-                id = IntId(10002),
-                extId = UUID(1L, 10002L),
-                startNode = DbNodeConnection(NodePortType.A, switch1StartNode),
-                endNode = DbNodeConnection(NodePortType.A, switch1BranchEndNode),
-                segments = listOf(segment(Point(100.0, 0.0), Point(200.0, 50.0))),
-            )
-        val track2Edge =
-            DbLayoutEdge(
-                id = IntId(10003),
-                extId = UUID(1L, 10003L),
-                startNode = DbNodeConnection(NodePortType.B, switch1StraightEndNode),
-                endNode = DbNodeConnection(NodePortType.B, switch2StartNode),
-                segments = listOf(segment(Point(200.0, 0.0), Point(300.0, 0.0))),
-            )
-        val track3EndEdge =
-            DbLayoutEdge(
-                id = IntId(10004),
-                extId = UUID(1L, 10004L),
-                startNode = DbNodeConnection(NodePortType.B, switch1BranchEndNode),
-                endNode = DbNodeConnection(NodePortType.A, track3EndNode),
-                segments = listOf(segment(Point(200.0, 50.0), Point(300.0, 100.0))),
-            )
-
-        val trackGeom1 =
-            DbLocationTrackGeometry(
-                trackRowVersion = layoutRowVersion(1),
-                edges = listOf(track1StartEdge, switch1InnerMainEdge),
-            )
-        val trackGeom2 = DbLocationTrackGeometry(trackRowVersion = layoutRowVersion(2), edges = listOf(track2Edge))
-        val trackGeom3 =
-            DbLocationTrackGeometry(
-                trackRowVersion = layoutRowVersion(3),
-                edges = listOf(switch1InnerBranchEdge, track3EndEdge),
-            )
-
+        val (switches, structures, tracks) = createSimpleTrackLayoutFixture()
+        val switch1Structure = structures[switches[IntId(1)]!!.switchStructureId]!!
+        val track1StartEdge = tracks.track1StartEdge
+        val track2Edge = tracks.track2Edge
+        val track3EndEdge = tracks.track3EndEdge
+        val trackGeom1 = tracks.trackGeom1
+        val trackGeom2 = tracks.trackGeom2
+        val trackGeom3 = tracks.trackGeom3
         val topology =
             createNanoTopology(
                 tracks =
@@ -249,11 +183,26 @@ class RoutingTest {
                         locationTrack(IntId(1), id = trackGeom2.trackId) to trackGeom2,
                         locationTrack(IntId(1), id = trackGeom3.trackId) to trackGeom3,
                     ),
-                switches = mapOf(switch1Id to switch1, switch2Id to switch2),
+                switches = switches,
                 structures = structures,
-                switchRefs = mapOf(switch1Id to IdSwitchRef(switch1Id), switch2Id to IdSwitchRef(switch2Id)),
+                switchRefs = switches.keys.associateWith { switchId -> IdSwitchRef(switchId) },
             )
         val graph = buildGraph(topology)
+
+        val source = trackCacheHit(trackGeom1, Point(10.0, 0.0))
+        val destinations =
+            listOf(
+                trackCacheHit(trackGeom1, Point(10.0, 0.0)),
+                trackCacheHit(trackGeom1, Point(50.0, 0.0)),
+                trackCacheHit(trackGeom1, Point(150.0, 0.0)),
+                trackCacheHit(trackGeom2, Point(250.0, 0.0)),
+                trackCacheHit(trackGeom3, Point(250.0, 75.0)),
+                trackCacheHit(trackGeom3, Point(250.0, 75.0)),
+            )
+        assertEquals(
+            destinations.map { destination -> graph.findPath(source, destination) },
+            graph.findPathsFrom(source, destinations),
+        )
 
         // The topology graph is built on edge endpoints: each topology edge gets in & out vertices for both ends
         assertEquals(
@@ -279,10 +228,10 @@ class RoutingTest {
         // Switch 2 is only connected from the outside (joint 4), so it has no routable alignments.
         assertEquals(
             setOf(
-                edgeSwitch(1, UP, structure1.alignments[0]),
-                edgeSwitch(1, DOWN, structure1.alignments[0]),
-                edgeSwitch(1, UP, structure1.alignments[1]),
-                edgeSwitch(1, DOWN, structure1.alignments[1]),
+                edgeSwitch(1, UP, switch1Structure.alignments[0]),
+                edgeSwitch(1, DOWN, switch1Structure.alignments[0]),
+                edgeSwitch(1, UP, switch1Structure.alignments[1]),
+                edgeSwitch(1, DOWN, switch1Structure.alignments[1]),
             ),
             graph.getEdges().keys.filterIsInstance<SwitchInternalEdge>().toSet(),
         )
@@ -711,115 +660,22 @@ class RoutingTest {
 
     @Test
     fun `Pathfinding over an RR crossing switch allows straight crossings and forbids turning onto the crossing track`() {
-        val structure = switchStructureRR54_4x1_9()
-        val structures = mapOf(structure.id to structure)
-        val switchId = IntId<LayoutSwitch>(1)
-        val switchJoints =
-            structure.joints.map { joint -> switchJoint(joint.number.intValue, Point(100.0, 100.0) + joint.location) }
-        val rrSwitch = switch(id = switchId, structureId = structure.id, joints = switchJoints)
-        val jointLoc = { j: Int -> Point(100.0, 100.0) + structure.getJointLocation(JointNumber(j)) }
-
-        val switchNodes = fiveJointSwitchNodes(switchId)
-        val node1 = switchNodes.getValue(1)
-        val node2 = switchNodes.getValue(2)
-        val node3 = switchNodes.getValue(3)
-        val node4 = switchNodes.getValue(4)
-        val node5 = switchNodes.getValue(5)
-
-        val track1StartNode = DbTrackBoundaryNode(IntId(21), TrackBoundary(IntId(111), START), null, UUID(0L, 21L))
-        val track1EndNode = DbTrackBoundaryNode(IntId(22), TrackBoundary(IntId(111), END), null, UUID(0L, 22L))
-        val track2StartNode = DbTrackBoundaryNode(IntId(23), TrackBoundary(IntId(222), START), null, UUID(0L, 23L))
-        val track2EndNode = DbTrackBoundaryNode(IntId(24), TrackBoundary(IntId(222), END), null, UUID(0L, 24L))
-
-        val track1Start = Point(0.0, 80.0)
-        val track1End = Point(200.0, 120.0)
-        val track2Start = Point(0.0, 120.0)
-        val track2End = Point(200.0, 80.0)
-
-        val trackGeom1 =
-            DbLocationTrackGeometry(
-                trackRowVersion = layoutRowVersion(111),
-                edges =
+        val (rrSwitch, structure, trackGeometries, endpoints) = createRrCrossingSwitchFixture()
+        val (trackGeom1, trackGeom2) = trackGeometries
+        val (track1Start, track1End, track2Start, track2End) = endpoints
+        val switchId = rrSwitch.id as IntId<LayoutSwitch>
+        val topology =
+            createNanoTopology(
+                tracks =
                     listOf(
-                        DbLayoutEdge(
-                            id = IntId(10001),
-                            extId = UUID(1L, 10001L),
-                            startNode = DbNodeConnection(NodePortType.A, track1StartNode),
-                            endNode = DbNodeConnection(NodePortType.B, node1),
-                            segments = listOf(segment(track1Start, jointLoc(1))),
-                        ),
-                        DbLayoutEdge(
-                            id = IntId(10002),
-                            extId = UUID(1L, 10002L),
-                            startNode = DbNodeConnection(NodePortType.A, node1),
-                            endNode = DbNodeConnection(NodePortType.A, node5),
-                            segments = listOf(segment(jointLoc(1), jointLoc(5))),
-                        ),
-                        DbLayoutEdge(
-                            id = IntId(10003),
-                            extId = UUID(1L, 10003L),
-                            startNode = DbNodeConnection(NodePortType.A, node5),
-                            endNode = DbNodeConnection(NodePortType.A, node2),
-                            segments = listOf(segment(jointLoc(5), jointLoc(2))),
-                        ),
-                        DbLayoutEdge(
-                            id = IntId(10004),
-                            extId = UUID(1L, 10004L),
-                            startNode = DbNodeConnection(NodePortType.B, node2),
-                            endNode = DbNodeConnection(NodePortType.A, track1EndNode),
-                            segments = listOf(segment(jointLoc(2), track1End)),
-                        ),
+                        locationTrack(IntId(1), id = trackGeom1.trackId) to trackGeom1,
+                        locationTrack(IntId(1), id = trackGeom2.trackId) to trackGeom2,
                     ),
+                switches = mapOf(switchId to rrSwitch),
+                structures = mapOf(structure.id to structure),
+                switchRefs = mapOf(switchId to IdSwitchRef(switchId)),
             )
-        val trackGeom2 =
-            DbLocationTrackGeometry(
-                trackRowVersion = layoutRowVersion(222),
-                edges =
-                    listOf(
-                        DbLayoutEdge(
-                            id = IntId(10005),
-                            extId = UUID(1L, 10005L),
-                            startNode = DbNodeConnection(NodePortType.A, track2StartNode),
-                            endNode = DbNodeConnection(NodePortType.B, node4),
-                            segments = listOf(segment(track2Start, jointLoc(4))),
-                        ),
-                        DbLayoutEdge(
-                            id = IntId(10006),
-                            extId = UUID(1L, 10006L),
-                            startNode = DbNodeConnection(NodePortType.A, node4),
-                            endNode = DbNodeConnection(NodePortType.A, node5),
-                            segments = listOf(segment(jointLoc(4), jointLoc(5))),
-                        ),
-                        DbLayoutEdge(
-                            id = IntId(10007),
-                            extId = UUID(1L, 10007L),
-                            startNode = DbNodeConnection(NodePortType.A, node5),
-                            endNode = DbNodeConnection(NodePortType.A, node3),
-                            segments = listOf(segment(jointLoc(5), jointLoc(3))),
-                        ),
-                        DbLayoutEdge(
-                            id = IntId(10008),
-                            extId = UUID(1L, 10008L),
-                            startNode = DbNodeConnection(NodePortType.B, node3),
-                            endNode = DbNodeConnection(NodePortType.A, track2EndNode),
-                            segments = listOf(segment(jointLoc(3), track2End)),
-                        ),
-                    ),
-            )
-
-        val graph =
-            buildGraph(
-                createNanoTopology(
-                    tracks =
-                        listOf(
-                            locationTrack(IntId(1), id = trackGeom1.trackId) to trackGeom1,
-                            locationTrack(IntId(1), id = trackGeom2.trackId) to trackGeom2,
-                        ),
-                    switches = mapOf(switchId to rrSwitch),
-                    structures = structures,
-                    switchRefs = mapOf(switchId to IdSwitchRef(switchId)),
-                )
-            )
+        val graph = buildGraph(topology)
 
         // Straight through track 1 (1 -> 5 -> 2) and track 2 (4 -> 5 -> 3) is allowed
         assertEquals(
@@ -832,8 +688,18 @@ class RoutingTest {
         )
 
         // Turning from track 1 onto track 2 at joint 5 is forbidden
-        assertNull(graph.findPath(trackCacheHit(trackGeom1, track1Start), trackCacheHit(trackGeom2, track2End)))
-        assertNull(graph.findPath(trackCacheHit(trackGeom1, track1Start), trackCacheHit(trackGeom2, track2Start)))
+        val source = trackCacheHit(trackGeom1, track1Start)
+        val unreachableDestinations =
+            listOf(
+                trackCacheHit(trackGeom2, track2End),
+                trackCacheHit(trackGeom2, track2Start),
+            )
+        assertEquals(
+            unreachableDestinations.map { destination -> graph.findPath(source, destination) },
+            graph.findPathsFrom(source, unreachableDestinations),
+        )
+        assertNull(graph.findPath(source, unreachableDestinations.first()))
+        assertNull(graph.findPath(source, unreachableDestinations.last()))
     }
 
     @Test
@@ -1302,6 +1168,228 @@ private fun assertKrvSlipSwitchPaths(
     val route14 = graph.findPath(trackCacheHit(trackGeom1, track1Start), trackCacheHit(trackGeom2, track2Start))
     assertNotNull(route14)
     assertEquals(4, route14.sections.size)
+}
+
+private data class SimpleTrackLayoutFixture(
+    val switches: Map<IntId<LayoutSwitch>, LayoutSwitch>,
+    val structures: Map<IntId<SwitchStructure>, SwitchStructure>,
+    val tracks: SimpleTrackLayoutTracks,
+)
+
+private data class SimpleTrackLayoutTracks(
+    val track1StartEdge: DbLayoutEdge,
+    val track2Edge: DbLayoutEdge,
+    val track3EndEdge: DbLayoutEdge,
+    val trackGeom1: DbLocationTrackGeometry,
+    val trackGeom2: DbLocationTrackGeometry,
+    val trackGeom3: DbLocationTrackGeometry,
+)
+
+private data class RrCrossingSwitchFixture(
+    val switch: LayoutSwitch,
+    val structure: SwitchStructure,
+    val trackGeometries: Pair<DbLocationTrackGeometry, DbLocationTrackGeometry>,
+    val endpoints: RrCrossingSwitchEndpoints,
+)
+
+private data class RrCrossingSwitchEndpoints(
+    val track1Start: Point,
+    val track1End: Point,
+    val track2Start: Point,
+    val track2End: Point,
+)
+
+private fun createRrCrossingSwitchFixture(): RrCrossingSwitchFixture {
+    val structure = switchStructureRR54_4x1_9()
+    val switchId = IntId<LayoutSwitch>(1)
+    val switchJoints =
+        structure.joints.map { joint -> switchJoint(joint.number.intValue, Point(100.0, 100.0) + joint.location) }
+    val rrSwitch = switch(id = switchId, structureId = structure.id, joints = switchJoints)
+    val jointLoc = { joint: Int -> Point(100.0, 100.0) + structure.getJointLocation(JointNumber(joint)) }
+    val switchNodes = fiveJointSwitchNodes(switchId)
+
+    val track1StartNode = DbTrackBoundaryNode(IntId(21), TrackBoundary(IntId(111), START), null, UUID(0L, 21L))
+    val track1EndNode = DbTrackBoundaryNode(IntId(22), TrackBoundary(IntId(111), END), null, UUID(0L, 22L))
+    val track2StartNode = DbTrackBoundaryNode(IntId(23), TrackBoundary(IntId(222), START), null, UUID(0L, 23L))
+    val track2EndNode = DbTrackBoundaryNode(IntId(24), TrackBoundary(IntId(222), END), null, UUID(0L, 24L))
+
+    val track1Start = Point(0.0, 80.0)
+    val track1End = Point(200.0, 120.0)
+    val track2Start = Point(0.0, 120.0)
+    val track2End = Point(200.0, 80.0)
+
+    val node1 = switchNodes.getValue(1)
+    val node2 = switchNodes.getValue(2)
+    val node3 = switchNodes.getValue(3)
+    val node4 = switchNodes.getValue(4)
+    val node5 = switchNodes.getValue(5)
+    val trackGeom1 =
+        DbLocationTrackGeometry(
+            trackRowVersion = layoutRowVersion(111),
+            edges =
+                listOf(
+                    DbLayoutEdge(
+                        id = IntId(10001),
+                        extId = UUID(1L, 10001L),
+                        startNode = DbNodeConnection(NodePortType.A, track1StartNode),
+                        endNode = DbNodeConnection(NodePortType.B, node1),
+                        segments = listOf(segment(track1Start, jointLoc(1))),
+                    ),
+                    DbLayoutEdge(
+                        id = IntId(10002),
+                        extId = UUID(1L, 10002L),
+                        startNode = DbNodeConnection(NodePortType.A, node1),
+                        endNode = DbNodeConnection(NodePortType.A, node5),
+                        segments = listOf(segment(jointLoc(1), jointLoc(5))),
+                    ),
+                    DbLayoutEdge(
+                        id = IntId(10003),
+                        extId = UUID(1L, 10003L),
+                        startNode = DbNodeConnection(NodePortType.A, node5),
+                        endNode = DbNodeConnection(NodePortType.A, node2),
+                        segments = listOf(segment(jointLoc(5), jointLoc(2))),
+                    ),
+                    DbLayoutEdge(
+                        id = IntId(10004),
+                        extId = UUID(1L, 10004L),
+                        startNode = DbNodeConnection(NodePortType.B, node2),
+                        endNode = DbNodeConnection(NodePortType.A, track1EndNode),
+                        segments = listOf(segment(jointLoc(2), track1End)),
+                    ),
+                ),
+        )
+    val trackGeom2 =
+        DbLocationTrackGeometry(
+            trackRowVersion = layoutRowVersion(222),
+            edges =
+                listOf(
+                    DbLayoutEdge(
+                        id = IntId(10005),
+                        extId = UUID(1L, 10005L),
+                        startNode = DbNodeConnection(NodePortType.A, track2StartNode),
+                        endNode = DbNodeConnection(NodePortType.B, node4),
+                        segments = listOf(segment(track2Start, jointLoc(4))),
+                    ),
+                    DbLayoutEdge(
+                        id = IntId(10006),
+                        extId = UUID(1L, 10006L),
+                        startNode = DbNodeConnection(NodePortType.A, node4),
+                        endNode = DbNodeConnection(NodePortType.A, node5),
+                        segments = listOf(segment(jointLoc(4), jointLoc(5))),
+                    ),
+                    DbLayoutEdge(
+                        id = IntId(10007),
+                        extId = UUID(1L, 10007L),
+                        startNode = DbNodeConnection(NodePortType.A, node5),
+                        endNode = DbNodeConnection(NodePortType.A, node3),
+                        segments = listOf(segment(jointLoc(5), jointLoc(3))),
+                    ),
+                    DbLayoutEdge(
+                        id = IntId(10008),
+                        extId = UUID(1L, 10008L),
+                        startNode = DbNodeConnection(NodePortType.B, node3),
+                        endNode = DbNodeConnection(NodePortType.A, track2EndNode),
+                        segments = listOf(segment(jointLoc(3), track2End)),
+                    ),
+                ),
+        )
+    return RrCrossingSwitchFixture(
+        switch = rrSwitch,
+        structure = structure,
+        trackGeometries = trackGeom1 to trackGeom2,
+        endpoints =
+            RrCrossingSwitchEndpoints(
+                track1Start = track1Start,
+                track1End = track1End,
+                track2Start = track2Start,
+                track2End = track2End,
+            ),
+    )
+}
+
+private fun createSimpleTrackLayoutFixture(): SimpleTrackLayoutFixture {
+    val switchStructure = switchStructureYV60_300_1_9()
+    val secondSwitchStructure = switchStructureRR54_4x1_9()
+    val structures = mapOf(switchStructure.id to switchStructure, secondSwitchStructure.id to secondSwitchStructure)
+
+    val switch1Id = IntId<LayoutSwitch>(1)
+    val switch2Id = IntId<LayoutSwitch>(2)
+    val switch1 = switch(id = switch1Id, name = "Switch1", structureId = switchStructure.id)
+    val switch2 = switch(id = switch2Id, name = "Switch2", structureId = secondSwitchStructure.id)
+
+    // Track1 goes through switch 1; track2 continues toward switch 2; track3 branches from switch 1.
+    val track1StartNode = DbTrackBoundaryNode(IntId(10), TrackBoundary(IntId(1), START), null, UUID(0L, 10L))
+    val switch1StartNode = DbSwitchNode(IntId(11), switchLinkYV(IntId(1), 1), null, UUID(0L, 11L))
+    val switch1StraightEndNode = DbSwitchNode(IntId(12), switchLinkYV(IntId(1), 2), null, UUID(0L, 12L))
+    val switch1BranchEndNode = DbSwitchNode(IntId(13), switchLinkYV(IntId(1), 3), null, UUID(0L, 13L))
+    val switch2StartNode = DbSwitchNode(IntId(14), switchLinkYV(IntId(2), 4), null, UUID(0L, 14L))
+    val track3EndNode = DbTrackBoundaryNode(IntId(15), TrackBoundary(IntId(3), END), null, UUID(0L, 15L))
+
+    val track1StartEdge =
+        DbLayoutEdge(
+            id = IntId(10000),
+            extId = UUID(1L, 10000L),
+            startNode = DbNodeConnection(NodePortType.A, track1StartNode),
+            endNode = DbNodeConnection(NodePortType.B, switch1StartNode),
+            segments = listOf(segment(Point(0.0, 0.0), Point(100.0, 0.0))),
+        )
+    val switch1InnerMainEdge =
+        DbLayoutEdge(
+            id = IntId(10001),
+            extId = UUID(1L, 10001L),
+            startNode = DbNodeConnection(NodePortType.A, switch1StartNode),
+            endNode = DbNodeConnection(NodePortType.A, switch1StraightEndNode),
+            segments = listOf(segment(Point(100.0, 0.0), Point(200.0, 0.0))),
+        )
+    val switch1InnerBranchEdge =
+        DbLayoutEdge(
+            id = IntId(10002),
+            extId = UUID(1L, 10002L),
+            startNode = DbNodeConnection(NodePortType.A, switch1StartNode),
+            endNode = DbNodeConnection(NodePortType.A, switch1BranchEndNode),
+            segments = listOf(segment(Point(100.0, 0.0), Point(200.0, 50.0))),
+        )
+    val track2Edge =
+        DbLayoutEdge(
+            id = IntId(10003),
+            extId = UUID(1L, 10003L),
+            startNode = DbNodeConnection(NodePortType.B, switch1StraightEndNode),
+            endNode = DbNodeConnection(NodePortType.B, switch2StartNode),
+            segments = listOf(segment(Point(200.0, 0.0), Point(300.0, 0.0))),
+        )
+    val track3EndEdge =
+        DbLayoutEdge(
+            id = IntId(10004),
+            extId = UUID(1L, 10004L),
+            startNode = DbNodeConnection(NodePortType.B, switch1BranchEndNode),
+            endNode = DbNodeConnection(NodePortType.A, track3EndNode),
+            segments = listOf(segment(Point(200.0, 50.0), Point(300.0, 100.0))),
+        )
+
+    val trackGeom1 =
+        DbLocationTrackGeometry(
+            trackRowVersion = layoutRowVersion(1),
+            edges = listOf(track1StartEdge, switch1InnerMainEdge),
+        )
+    val trackGeom2 = DbLocationTrackGeometry(trackRowVersion = layoutRowVersion(2), edges = listOf(track2Edge))
+    val trackGeom3 =
+        DbLocationTrackGeometry(
+            trackRowVersion = layoutRowVersion(3),
+            edges = listOf(switch1InnerBranchEdge, track3EndEdge),
+        )
+    return SimpleTrackLayoutFixture(
+        switches = mapOf(switch1Id to switch1, switch2Id to switch2),
+        structures = structures,
+        tracks =
+            SimpleTrackLayoutTracks(
+                track1StartEdge = track1StartEdge,
+                track2Edge = track2Edge,
+                track3EndEdge = track3EndEdge,
+                trackGeom1 = trackGeom1,
+                trackGeom2 = trackGeom2,
+                trackGeom3 = trackGeom3,
+            ),
+    )
 }
 
 private fun trackCacheHit(geometry: DbLocationTrackGeometry, target: Point): PointNearTrack =

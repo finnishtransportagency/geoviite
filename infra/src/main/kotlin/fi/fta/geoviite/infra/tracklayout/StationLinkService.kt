@@ -443,12 +443,14 @@ private data class RouteCalculator(
                     )
                 }
                 // If not, we need to route all points to find the shortest path
-                ?: stationLocations
-                    .mapNotNull { (address, location) ->
-                        routingGraph.findPath(fromTrackPoint, location)?.totalLength?.let { routeDistance ->
+                ?: routingGraph
+                    .findPathsFrom(fromTrackPoint, stationLocations.map { it.second })
+                    .mapIndexedNotNull { index, route ->
+                        route?.let { path ->
+                            val (address, location) = stationLocations[index]
                             StationPath(
                                 address = address,
-                                routeDistance = routeDistance,
+                                routeDistance = path.totalLength,
                                 straightLineDistance =
                                     (location.closestPoint - fromTrackPoint.closestPoint).magnitude(),
                             )
