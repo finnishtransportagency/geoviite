@@ -38,7 +38,6 @@ import fi.fta.geoviite.infra.tracklayout.OperationalPointName
 import fi.fta.geoviite.infra.tracklayout.ReferenceLineGeometry
 import fi.fta.geoviite.infra.tracklayout.RinfId
 import fi.fta.geoviite.infra.tracklayout.StationLinkIssue
-import fi.fta.geoviite.infra.tracklayout.StationLinkResult
 import fi.fta.geoviite.infra.tracklayout.StationLinkService
 import fi.fta.geoviite.infra.tracklayout.UicCode
 import fi.fta.geoviite.infra.tracklayout.groupConnectionsByJointNumber
@@ -527,15 +526,10 @@ class ValidationContext(
         )
 
     fun preloadStationLinkIssuesByOperationalPoints(opIds: List<IntId<OperationalPoint>>) {
-        val issuesByOp =
-            stationLinkResult.issues
-                .flatMap { issue ->
-                    listOfNotNull(issue.operationalPointId, issue.otherOperationalPointId).map { opId -> opId to issue }
-                }
-                .groupBy({ it.first }, { it.second })
+        if (opIds.isEmpty()) return
 
         operationalPointStationLinkIssues.preload(opIds) { ids ->
-            ids.associateWith { id -> issuesByOp[id] ?: emptyList() }
+            ids.associateWith { id -> stationLinkIssuesByOperationalPoint[id].orEmpty() }
         }
     }
 
@@ -642,12 +636,13 @@ class ValidationContext(
         kmPostDao.fetchCandidateVersions(target.candidateContext).associateBy { it.id }
     }
 
-    private val stationLinkResult: StationLinkResult by lazy { stationLinkService.getStationLinks(this) }
+    private val stationLinkIssuesByOperationalPoint: Map<IntId<OperationalPoint>, List<StationLinkIssue>> by lazy {
+        stationLinkService.getStationLinkIssuesByOperationalPoint(this)
+    }
 
     fun getStationLinkIssuesByOperationalPoint(opId: IntId<OperationalPoint>): List<StationLinkIssue> =
-        operationalPointStationLinkIssues.get(opId) { id ->
-            stationLinkResult.issues.filter { it.operationalPointId == id || it.otherOperationalPointId == id }
-        } ?: emptyList()
+        operationalPointStationLinkIssues.get(opId) { id -> stationLinkIssuesByOperationalPoint[id].orEmpty() }
+            ?: emptyList()
 
     fun getCandidateOperationalPoint(id: IntId<OperationalPoint>) =
         allCandidateOperationalPoints[id]?.let(operationalPointDao::fetch)
