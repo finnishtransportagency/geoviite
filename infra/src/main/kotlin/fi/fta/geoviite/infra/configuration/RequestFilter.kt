@@ -236,7 +236,9 @@ constructor(
     private fun getUser(request: HttpServletRequest): User {
         val headers = request.headerNames.toList()
 
-        return if (skipAuth) {
+        return if (request.requestURI == "/actuator/health" && headers.none { h -> h.startsWith("x-iam") }) {
+            healthCheckUser
+        } else if (skipAuth) {
             if (isExtApiRequest(request)) {
                 extApiUser(ExtApiUserType.LOCAL)
             } else {
@@ -248,8 +250,6 @@ constructor(
                     availableRoles = availableRolesForLocalUser,
                 )
             }
-        } else if (request.requestURI == "/actuator/health" && headers.none { h -> h.startsWith("x-iam") }) {
-            healthCheckUser
         } else if (isExtApiRequest(request)) {
             determineExtApiUserOrThrow(request)
         } else {
