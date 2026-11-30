@@ -97,7 +97,7 @@ geoviite:
     bulk-transfers-enabled: "${RATKO_BULK_TRANSFERS_ENABLED:false}"
     tasks:
       push:
-        enabled: true
+        enabled: "${RATKO_PUSH_ENABLED:true}"
         cron: "0 * * * * *"
 
       operational-points-fetch:
