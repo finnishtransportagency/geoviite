@@ -48,6 +48,7 @@ import java.time.Instant
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean
 import org.springframework.transaction.support.TransactionTemplate
 
@@ -88,6 +89,7 @@ constructor(
     private val layoutDesignDao: LayoutDesignDao,
     private val transactionTemplate: TransactionTemplate,
     private val ratkoLocalService: RatkoLocalService,
+    @Value("\${geoviite.ratko.tasks.push.enabled:true}") private val ratkoPushEnabled: Boolean,
 ) {
 
     private val logger: Logger = LoggerFactory.getLogger(this::class.java)
@@ -217,6 +219,7 @@ constructor(
         locationTrackChanges: Collection<LocationTrackChange>,
         extIdsProvided: AllOids?,
     ) {
+        check(ratkoPushEnabled) { "RATKO push is disabled in this environment" }
         assertMainBranch(branch)
         val pushableBranch = PushableMainBranch
         val extIds = extIdsProvided ?: calculatedChangesService.getAllOidsWithInheritance(branch)
