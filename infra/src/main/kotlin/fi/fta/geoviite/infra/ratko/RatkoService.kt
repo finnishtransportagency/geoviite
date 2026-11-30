@@ -219,7 +219,7 @@ constructor(
         locationTrackChanges: Collection<LocationTrackChange>,
         extIdsProvided: AllOids?,
     ) {
-        check(ratkoPushEnabled) { "RATKO push is disabled in this environment" }
+        check(ratkoPushEnabled) { "RATKO push is disabled" }
         assertMainBranch(branch)
         val pushableBranch = PushableMainBranch
         val extIds = extIdsProvided ?: calculatedChangesService.getAllOidsWithInheritance(branch)
