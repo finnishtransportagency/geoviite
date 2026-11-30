@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.boot.health.contributor.Status
 import org.springframework.cache.caffeine.CaffeineCacheManager
 import org.springframework.cache.support.NoOpCacheManager
+import org.springframework.transaction.CannotCreateTransactionException
 
 class CacheHealthIndicatorTest {
 
@@ -49,6 +50,17 @@ class CacheHealthIndicatorTest {
         assertNotNull(manualStats["hitRate"])
         assertNotNull(manualStats["loadCount"])
         assertNotNull(manualStats["evictionCount"])
+    }
+
+    @Test
+    fun `status is DOWN when a manual cache provider throws`() {
+        val provider = ManualCacheStatsProvider {
+            throw CannotCreateTransactionException("Could not open JDBC Connection for transaction")
+        }
+
+        val health = CacheHealthIndicator(CaffeineCacheManager(), listOf(provider)).health()
+
+        assertEquals(Status.DOWN, health.status)
     }
 
     @Test
