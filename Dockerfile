@@ -86,8 +86,6 @@ RUN jar uf infra-SNAPSHOT.jar -C ./tmp .
 ARG IMAGE_BASE_DISTRIBUTION
 FROM ${IMAGE_BASE_DISTRIBUTION} AS geoviite-distribution-build
 
-RUN apt-get update && apt-get install -y --no-install-recommends wget && rm -rf /var/lib/apt/lists/*
-
 WORKDIR /app
 
 COPY --from=geoviite-distribution-build-combiner /app/infra-SNAPSHOT.jar ./infra-SNAPSHOT.jar
