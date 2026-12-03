@@ -262,7 +262,11 @@ constructor(
             switchesToUpdate
                 .flatMap { switchId ->
                     splitTargetTrack.geometry.getSwitchLocations(switchId).mapNotNull { (_, point) ->
-                        geocodingContext.toAddressPoint(point)?.first?.address?.kmNumber
+                        geocodingContext
+                            .toAddressPoint(point = point, lenientExtrapolation = true)
+                            ?.first
+                            ?.address
+                            ?.kmNumber
                     }
                 }
                 .toSet()
@@ -457,8 +461,10 @@ constructor(
             }
             .filterNot { it.isEmpty() }
             .forEach { metadata ->
-                val startTrackMeter = geocodingContext?.getAddress(metadata.startPoint)?.first
-                val endTrackMeter = geocodingContext?.getAddress(metadata.endPoint)?.first
+                val startTrackMeter =
+                    geocodingContext?.getAddress(coordinate = metadata.startPoint, lenientExtrapolation = true)?.first
+                val endTrackMeter =
+                    geocodingContext?.getAddress(coordinate = metadata.endPoint, lenientExtrapolation = true)?.first
 
                 if (startTrackMeter != null && endTrackMeter != null) {
                     val origMetaDataRange = startTrackMeter..endTrackMeter
@@ -681,10 +687,10 @@ constructor(
         }
 
         val geometry = alignmentDao.fetch(locationTrack.getVersionOrThrow())
-        val addresses = geocodingContext.getAddressPoints(geometry).addresses
+        val addresses = geocodingContext.getAddressPoints(alignment = geometry, lenientExtrapolation = true).addresses
         checkNotNull(addresses) { "Cannot calculate addresses for location track, id=${locationTrack.id}" }
 
-        return addresses to geocodingContext.getSwitchPoints(geometry)
+        return addresses to geocodingContext.getSwitchPoints(geometry = geometry, lenientExtrapolation = true)
     }
 }
 
@@ -693,7 +699,7 @@ private fun getAllKmNumbers(
     geocodingContext: GeocodingContext<ReferenceLineM>,
 ): Set<KmNumber> {
     return geocodingContext
-        .getAddressPoints(geometry)
+        .getAddressPoints(alignment = geometry, lenientExtrapolation = true)
         .addresses
         .let(::requireNotNull)
         .allPoints
