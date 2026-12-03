@@ -376,7 +376,7 @@ tasks.register<Exec>("format") {
     group = "verification"
     description = "Formats all code"
     workingDir = rootProject.projectDir.parentFile
-    commandLine("infra/script/ktfmt.sh")
+    commandLine("infra/script/ktfmt.sh", "--all")
 }
 
 tasks.withType<Jar> {
