@@ -1,0 +1,14 @@
+{
+  "ui-enabled": {
+    "value": true,
+    "ui": true
+  },
+  "ui-disabled": {
+    "value": false,
+    "ui": true
+  },
+  "backend-only": {
+    "value": true,
+    "ui": false
+  }
+}

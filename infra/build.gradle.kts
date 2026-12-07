@@ -17,6 +17,7 @@ import com.github.psxpaul.task.JavaExecFork
 
 val geotoolsVersion = "34.4"
 val kotlinVersion = "2.4.21"
+val awsSdkVersion = "2.59.14"
 
 plugins {
     id("org.springframework.boot") version "4.1.2"
@@ -78,7 +79,9 @@ dependencies {
     }
 
     // Actual deps
-    implementation("software.amazon.awssdk:cloudfront:2.59.14")
+    implementation("software.amazon.awssdk:cloudfront:$awsSdkVersion")
+    implementation("software.amazon.awssdk:ssm:$awsSdkVersion")
+    implementation("dev.openfeature:sdk:1.23.0")
     implementation("org.bouncycastle:bcpkix-jdk18on:1.87")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")

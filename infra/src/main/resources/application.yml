@@ -53,6 +53,10 @@ geoviite:
   scheduling:
     enabled: true
 
+  feature-flags:
+    refresh-interval: PT5M
+    initial-delay: PT0S
+
   cache:
     enabled: true
     tasks:
