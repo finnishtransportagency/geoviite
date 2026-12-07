@@ -78,7 +78,7 @@ dependencies {
     }
 
     // Actual deps
-    implementation("software.amazon.awssdk:cloudfront:2.59.7")
+    implementation("software.amazon.awssdk:cloudfront:2.59.13")
     implementation("org.bouncycastle:bcpkix-jdk18on:1.87")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
