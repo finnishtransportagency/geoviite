@@ -345,8 +345,22 @@ tasks.register<Test>("runIntegrationTests") {
     testClassesDirs = sourceSets["test"].output.classesDirs
     classpath = sourceSets["test"].runtimeClasspath
     filter { includeTestsMatching("*IT") }
-    useJUnitPlatform()
     outputs.upToDateWhen { false }
+    useJUnitPlatform()
+    enableAssertions = true
+}
+
+tasks.register<Test>("runDaoIntegrationTestsWithoutCache") {
+    group = "geoviite test"
+    description = "Runs DAO integration tests with the cache disabled"
+    dependsOn(tasks.named("testDbRun"))
+    finalizedBy(tasks.named("testDbStop"))
+    systemProperty("geoviite.cache.enabled", false)
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    filter { includeTestsMatching("*DaoIT") }
+    outputs.upToDateWhen { false }
+    useJUnitPlatform()
     enableAssertions = true
 }
 
@@ -356,9 +370,9 @@ tasks.register<Test>("runUnitTests") {
     testClassesDirs = sourceSets["test"].output.classesDirs
     classpath = sourceSets["test"].runtimeClasspath
     filter { includeTestsMatching("*Test") }
+    outputs.upToDateWhen { false }
     useJUnitPlatform()
     maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
-    outputs.upToDateWhen { false }
     enableAssertions = true
 }
 
@@ -370,6 +384,7 @@ tasks.register<Test>("runE2ETests") {
     testClassesDirs = sourceSets["test"].output.classesDirs
     classpath = sourceSets["test"].runtimeClasspath
     filter { includeTestsMatching("*UI") }
+    outputs.upToDateWhen { false }
     useJUnitPlatform()
     environment("TZ", "Europe/Helsinki")
     enableAssertions = true
