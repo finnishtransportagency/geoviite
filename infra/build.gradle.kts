@@ -21,7 +21,7 @@ val kotlinVersion = "2.4.21"
 plugins {
     id("org.springframework.boot") version "4.1.2"
     id("io.spring.dependency-management") version "1.1.7"
-    id("com.github.jk1.dependency-license-report") version "3.1.5"
+    id("com.github.jk1.dependency-license-report") version "3.1.6"
     id("com.github.psxpaul.execfork") version "0.2.2"
     // Should match kotlinVersion above, but the val isn't usable in the plugins block
     kotlin("jvm") version "2.4.21"
@@ -78,7 +78,7 @@ dependencies {
     }
 
     // Actual deps
-    implementation("software.amazon.awssdk:cloudfront:2.59.7")
+    implementation("software.amazon.awssdk:cloudfront:2.59.14")
     implementation("org.bouncycastle:bcpkix-jdk18on:1.87")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
