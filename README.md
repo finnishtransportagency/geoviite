@@ -28,7 +28,7 @@ For reporting vulnerabilities or security defects, see [SECURITY.md](./SECURITY.
 
 ### Requirements
 
-- IntelliJ Idea (Ultimate)
+- IntelliJ Idea (Ultimate) (suggested, not a hard requirement)
     - Kotlin plugin
 - JDK 25: Favor [Temurin](https://adoptium.net/temurin/releases/)
     - MacBook installation:
@@ -37,46 +37,34 @@ For reporting vulnerabilities or security defects, see [SECURITY.md](./SECURITY.
         ```
     - After installing the JDK, make sure Idea uses it in: File -> Project Structure -> (Left bar) Platform Settings ->
       SDKs
-- Docker with Docker Compose
+- Docker
 - Bash
 - 7zip
 - wget (in Mac)
 
-### Running the full stack locally with Docker
+### Running the application and tests
 
-The project includes a `geoviite.sh` helper script for building and running the entire stack (backend, frontend, and
-database) using Docker Compose. Configuration is defined in `.env` and `docker-compose.yml`.
+Run Gradle tasks from the `infra/` directory:
 
 ```bash
-# Start the backend (includes frontend, database, and all dependencies)
-./geoviite.sh up backend
-
-# Start the external API service
-./geoviite.sh up ext-api
-
-# Start just the database
-./geoviite.sh up postgres
-
-# Stop everything
-./geoviite.sh down all
+cd infra
 ```
 
-#### Running tests
+- `./gradlew appDev` runs the backend and external API together.
+- `./gradlew infraDev` runs the backend only; `./gradlew apiDev` runs the external API only.
+- `./gradlew uiDev` starts the frontend development server; run it in a separate terminal.
+
+The backend/API tasks (`appDev`, `infraDev`, and `apiDev`) start the local development database in Docker.
+
+Run any of these test tasks:
+
+- `./gradlew runUnitTests` runs unit tests.
+- `./gradlew runIntegrationTests` starts and stops the local test database around integration tests.
+- `./gradlew runE2ETests` starts the test backend and frontend, runs E2E tests, then stops them.
+
+E2E tests require a locally installed Chrome version compatible with the project's Selenium version. To run a specific
+test, add `--tests` with its fully qualified class name, for example:
 
 ```bash
-# Unit tests
-./geoviite.sh test unit
-
-# Integration tests (starts a test database automatically)
-./geoviite.sh test integration
-
-# End-to-end tests
-./geoviite.sh test e2e
-```
-
-#### Cleaning up
-
-```bash
-# Remove all Geoviite Docker images and build cache
-./geoviite.sh clean images
+./gradlew runUnitTests --tests "fi.fta.geoviite.infra.geometry.ElementListingTest"
 ```
