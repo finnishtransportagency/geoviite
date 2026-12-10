@@ -1,11 +1,11 @@
 package fi.fta.geoviite.infra.featureflag
 
-import org.springframework.context.annotation.Profile
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 
 @Component
-@Profile("(backend | ext-api) & !dev & !test & !e2e")
+@ConditionalOnProperty(prefix = "geoviite.feature-flags", name = ["provider"], havingValue = "ssm")
 class SsmFeatureFlagRefreshScheduler(private val provider: SsmFeatureFlagProvider) {
     @Scheduled(
         initialDelayString = "\${geoviite.feature-flags.initial-delay:PT0S}",

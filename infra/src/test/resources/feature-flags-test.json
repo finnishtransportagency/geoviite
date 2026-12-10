@@ -7,6 +7,10 @@
     "value": false,
     "ui": true
   },
+  "ratko-push-enabled": {
+    "value": true,
+    "ui": true
+  },
   "backend-only": {
     "value": true,
     "ui": false
