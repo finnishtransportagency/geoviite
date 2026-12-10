@@ -4,6 +4,9 @@ spring:
     hikari:
       minimum-idle: 0
 geoviite:
+  feature-flags:
+    provider: static
+    static-file: classpath:feature-flags-test.json
   scheduling:
     enabled: false
   data:

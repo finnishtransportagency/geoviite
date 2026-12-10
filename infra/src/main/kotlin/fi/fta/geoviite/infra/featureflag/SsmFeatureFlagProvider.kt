@@ -3,7 +3,7 @@ package fi.fta.geoviite.infra.featureflag
 import fi.fta.geoviite.infra.environmentInfo.EnvironmentInfo
 import java.util.stream.Collectors
 import org.slf4j.LoggerFactory
-import org.springframework.context.annotation.Profile
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.stereotype.Component
 import software.amazon.awssdk.services.ssm.SsmClient
 import software.amazon.awssdk.services.ssm.model.GetParametersByPathRequest
@@ -11,7 +11,7 @@ import software.amazon.awssdk.services.ssm.model.Parameter
 import tools.jackson.databind.json.JsonMapper
 
 @Component
-@Profile("(backend | ext-api) & !dev & !test & !e2e")
+@ConditionalOnProperty(prefix = "geoviite.feature-flags", name = ["provider"], havingValue = "ssm")
 class SsmFeatureFlagProvider(
     private val ssmClient: SsmClient,
     private val mapper: JsonMapper,

@@ -1,4 +1,7 @@
 geoviite:
+  feature-flags:
+    provider: static
+    static-file: classpath:feature-flags-e2e.json
   cookies:
     secure: false # E2E tests don't have https support for now.
 

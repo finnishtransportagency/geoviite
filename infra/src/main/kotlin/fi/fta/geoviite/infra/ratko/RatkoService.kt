@@ -1,5 +1,6 @@
 package fi.fta.geoviite.infra.ratko
 
+import dev.openfeature.sdk.Client
 import fi.fta.geoviite.infra.aspects.GeoviiteService
 import fi.fta.geoviite.infra.common.DesignBranch
 import fi.fta.geoviite.infra.common.IntId
@@ -48,7 +49,6 @@ import java.time.Instant
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean
 import org.springframework.transaction.support.TransactionTemplate
 
@@ -89,7 +89,7 @@ constructor(
     private val layoutDesignDao: LayoutDesignDao,
     private val transactionTemplate: TransactionTemplate,
     private val ratkoLocalService: RatkoLocalService,
-    @Value("\${geoviite.ratko.tasks.push.enabled:true}") private val ratkoPushEnabled: Boolean,
+    private val featureFlags: Client,
 ) {
 
     private val logger: Logger = LoggerFactory.getLogger(this::class.java)
@@ -119,6 +119,7 @@ constructor(
     }
 
     fun pushChangesToRatko(layoutBranch: LayoutBranch) {
+        check(featureFlags.getBooleanValue(RATKO_PUSH_FEATURE_FLAG, true)) { "RATKO push is disabled" }
         lockDao.runWithLock(DatabaseLock.RATKO, databaseLockDuration) {
 
             // Kill off any pushes that have been stuck for too long, as it's likely failed and
@@ -219,7 +220,7 @@ constructor(
         locationTrackChanges: Collection<LocationTrackChange>,
         extIdsProvided: AllOids?,
     ) {
-        check(ratkoPushEnabled) { "RATKO push is disabled" }
+        check(featureFlags.getBooleanValue(RATKO_PUSH_FEATURE_FLAG, true)) { "RATKO push is disabled" }
         assertMainBranch(branch)
         val pushableBranch = PushableMainBranch
         val extIds = extIdsProvided ?: calculatedChangesService.getAllOidsWithInheritance(branch)

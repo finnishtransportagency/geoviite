@@ -35,7 +35,11 @@ class FeatureFlagControllerIT @Autowired constructor(mapper: JsonMapper, mockMvc
             val flags = testApi.mapper.readValue<Map<String, Boolean>>(response)
 
             assertEquals(
-                mapOf("ui-enabled" to true, "ui-disabled" to false),
+                mapOf(
+                    "ui-enabled" to true,
+                    "ui-disabled" to false,
+                    "ratko-push-enabled" to true,
+                ),
                 flags,
             )
         } finally {

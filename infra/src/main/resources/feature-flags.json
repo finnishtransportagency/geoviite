@@ -1,1 +1,6 @@
-{}
+{
+  "ratko-push-enabled": {
+    "value": true,
+    "ui": false
+  }
+}
