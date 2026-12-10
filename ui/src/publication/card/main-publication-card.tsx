@@ -1,6 +1,8 @@
 import * as React from 'react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useBooleanFlagValue } from '@openfeature/react-sdk';
+import { RATKO_PUSH_ENABLED } from 'feature-flags/feature-flag-keys';
 import { compareTimestamps } from 'utils/date-utils';
 import { MainPublicationList } from 'publication/card/main-publication-list';
 import RatkoPublishButton from 'ratko/ratko-publish-button';
@@ -23,6 +25,7 @@ import { IconColor, Icons, IconSize } from 'vayla-design-lib/icon/Icon';
 import { getLatestPublications } from 'publication/publication-api';
 import { LayoutBranch, TimeStamp } from 'common/common-model';
 import { PublicationDetails } from 'publication/publication-model';
+import { MessageBox, MessageBoxType } from 'geoviite-design-lib/message-box/message-box';
 import { AnchorLink } from 'geoviite-design-lib/link/anchor-link';
 import PublicationCard, {
     NoPublicationsInfo,
@@ -141,6 +144,9 @@ const MainPublicationCard: React.FC<MainPublicationCardProps> = ({
 }) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const isRatkoPushEnabled = useBooleanFlagValue(RATKO_PUSH_ENABLED, true, {
+        suspend: false,
+    });
 
     const trackLayoutActionDelegates = React.useMemo(
         () => createDelegates(trackLayoutActionCreators),
@@ -223,11 +229,18 @@ const MainPublicationCard: React.FC<MainPublicationCardProps> = ({
                             />
                         )}
                         <MainPublicationList publications={nonSuccesses} />
-                        {allWaiting && (
+                        {isRatkoPushEnabled && allWaiting && (
                             <WaitingRatkoPushReason hasConnectionError={hasRatkoConnectionError} />
                         )}
-                        {latestFailures.length > 0 && (
-                            <div className={styles['publication-card__ratko-push-button']}>
+                        {!isRatkoPushEnabled && (
+                            <div className={styles['publication-card__ratko-push-action']}>
+                                <MessageBox type={MessageBoxType.WARNING}>
+                                    {t('publication-card.ratko-push-disabled')}
+                                </MessageBox>
+                            </div>
+                        )}
+                        {isRatkoPushEnabled && latestFailures.length > 0 && (
+                            <div className={styles['publication-card__ratko-push-action']}>
                                 <RatkoPublishButton
                                     branchType={'MAIN'}
                                     disabled={hasRatkoConnectionError}

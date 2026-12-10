@@ -1,8 +1,10 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
+import { useBooleanFlagValue } from '@openfeature/react-sdk';
 import Infobox from 'tool-panel/infobox/infobox';
 import InfoboxContent from 'tool-panel/infobox/infobox-content';
 import InfoboxButtons from 'tool-panel/infobox/infobox-buttons';
+import { RATKO_PUSH_ENABLED } from 'feature-flags/feature-flag-keys';
 import { Button, ButtonSize, ButtonVariant } from 'vayla-design-lib/button/button';
 import { useLocationTrack } from 'track-layout/track-layout-react-utils';
 import { LocationTrackId } from 'track-layout/track-layout-model';
@@ -29,6 +31,9 @@ export const LocationTrackRatkoSyncInfobox: React.FC<LocationTrackRatkoSyncInfob
 }) => {
     const { t } = useTranslation();
     const changeTimes = useCommonDataAppSelector((state) => state.changeTimes);
+    const isRatkoPushEnabled = useBooleanFlagValue(RATKO_PUSH_ENABLED, true, {
+        suspend: false,
+    });
 
     const officialLocationTrack = useLocationTrack(
         locationTrackId,
@@ -42,16 +47,18 @@ export const LocationTrackRatkoSyncInfobox: React.FC<LocationTrackRatkoSyncInfob
                 onContentVisibilityChange={() => visibilityChange('ratkoPush')}
                 title={t('tool-panel.location-track.ratko-info-heading')}
                 qa-id="location-track-ratko-infobox">
-                <InfoboxContent>
-                    <InfoboxButtons>
-                        <Button
-                            onClick={() => setShowRatkoPushDialog(true)}
-                            variant={ButtonVariant.SECONDARY}
-                            size={ButtonSize.SMALL}>
-                            {t('tool-panel.location-track.push-to-ratko')}
-                        </Button>
-                    </InfoboxButtons>
-                </InfoboxContent>
+                {isRatkoPushEnabled && (
+                    <InfoboxContent>
+                        <InfoboxButtons>
+                            <Button
+                                onClick={() => setShowRatkoPushDialog(true)}
+                                variant={ButtonVariant.SECONDARY}
+                                size={ButtonSize.SMALL}>
+                                {t('tool-panel.location-track.push-to-ratko')}
+                            </Button>
+                        </InfoboxButtons>
+                    </InfoboxContent>
+                )}
             </Infobox>
         </PrivilegeRequired>
     ) : (
