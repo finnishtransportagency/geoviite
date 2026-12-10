@@ -12,6 +12,7 @@ import { BoundingBox, Point } from 'model/geometry';
 
 const GEOGRAPHY_URI = `${API_URI}/geography`;
 const SWITCH_LIBRARY_URI = `${API_URI}/switch-library`;
+const FEATURE_FLAGS_URI = `${API_URI}/feature-flags`;
 const coordinateSystemCache = asyncCache<Srid, CoordinateSystem>();
 const sridModelCache = asyncCache<undefined, CoordinateSystem[]>();
 const switchStructureCache = asyncCache<undefined, SwitchStructure[]>();
@@ -24,6 +25,10 @@ export function bboxString(bbox: BoundingBox): string {
 
 export function pointString(point: Point): string {
     return `${point.x}_${point.y}`;
+}
+
+export function getFeatureFlags(): Promise<Record<string, boolean>> {
+    return getNonNull<Record<string, boolean>>(FEATURE_FLAGS_URI, false);
 }
 
 export async function getCoordinateSystem(srid: Srid): Promise<CoordinateSystem> {

@@ -7,6 +7,7 @@ import { appStore } from 'store/store';
 import { PersistGate } from 'redux-persist/integration/react';
 import { persistStore } from 'redux-persist';
 import { LoadingScreen } from 'geoviite-design-lib/loading-screen/loading-screen';
+import { FeatureFlagsProvider } from 'feature-flags/feature-flags-provider';
 // fontsource requires fonts to be imported somewhere in code
 // Fonts are preloaded in index.html, remember to update them as well
 import '@fontsource/open-sans/400.css';
@@ -32,9 +33,11 @@ if (rootElement) {
             <React.Suspense fallback={<LoadingScreen />}>
                 <Provider store={appStore}>
                     <PersistGate loading={null} persistor={persistor}>
-                        <HashRouter>
-                            <MainContainer />
-                        </HashRouter>
+                        <FeatureFlagsProvider>
+                            <HashRouter>
+                                <MainContainer />
+                            </HashRouter>
+                        </FeatureFlagsProvider>
                     </PersistGate>
                 </Provider>
             </React.Suspense>
