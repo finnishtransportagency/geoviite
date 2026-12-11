@@ -41,6 +41,11 @@ class ExtDesignControllerV1(private val extDesignService: ExtDesignServiceV1) {
             [
                 ApiResponse(responseCode = "200", description = "Suunnitelmakokoelman haku onnistui."),
                 ApiResponse(
+                    responseCode = "400",
+                    description = EXT_OPENAPI_INVALID_ARGUMENTS,
+                    content = [Content(schema = Schema(hidden = true))],
+                ),
+                ApiResponse(
                     responseCode = "500",
                     description = EXT_OPENAPI_SERVER_ERROR,
                     content = [Content(schema = Schema(hidden = true))],

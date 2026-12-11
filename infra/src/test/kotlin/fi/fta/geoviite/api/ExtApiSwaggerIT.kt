@@ -3,10 +3,11 @@ package fi.fta.geoviite.api
 import com.fasterxml.jackson.annotation.JsonInclude
 import fi.fta.geoviite.infra.InfraApplication
 import fi.fta.geoviite.infra.TestApi
-import io.swagger.v3.parser.OpenAPIV3Parser
 import jakarta.servlet.DispatcherType
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.test.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.fail
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
@@ -27,14 +28,12 @@ class ExtApiSwaggerIT @Autowired constructor(val mockMvc: MockMvc) {
     val testApi = TestApi(mapper, mockMvc)
 
     @Test
-    fun `valid openapi`() {
+    fun `generate openapi document`() {
         val openApiJson = testApi.doGet("/v3/api-docs/geoviite-dev", HttpStatus.OK, DispatcherType.FORWARD)
 
-        val result = OpenAPIV3Parser().readContents(openApiJson, null, null)
-
-        if (result.messages != null && result.messages.isNotEmpty()) {
-            result.messages.forEach { System.err.println(it) }
-            fail { "Validation failed with ${result.messages.size} errors" }
-        }
+        assertTrue(openApiJson.isNotBlank(), "OpenAPI document must not be empty")
+        val outputPath = Path.of("build/openapi.json")
+        Files.createDirectories(outputPath.parent)
+        Files.writeString(outputPath, openApiJson)
     }
 }

@@ -12,7 +12,7 @@ import java.time.Instant
 @JsonInclude(JsonInclude.Include.NON_NULL)
 data class ExtTrackLayoutVersionV1(
     @JsonProperty(TRACK_LAYOUT_VERSION) val layoutVersion: ExtLayoutVersionV1,
-    @Schema(type = "string", format = "date-time", example = "2025-12-34T12:34:56.123456Z")
+    @Schema(type = "string", format = "date-time", example = "2025-12-30T12:34:56.123456Z")
     @JsonProperty(TIMESTAMP)
     val timestamp: Instant,
     @Schema(type = "string", example = "Sanallinen kuvaus version sisältämistä muutoksista")

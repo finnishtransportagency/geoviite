@@ -73,9 +73,6 @@ dependencies {
         // org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.17 has a vulnerable transitive dependency
         implementation("org.apache.commons:commons-text:1.15.0")
         implementation("org.apache.commons:commons-lang3:3.22.0")
-
-        // swagger-parser pulls a vulnerable version of rhino -> override with newer version
-        testImplementation("org.mozilla:rhino:1.9.2")
     }
 
     // Actual deps
@@ -142,7 +139,6 @@ dependencies {
     testImplementation("org.wiremock:wiremock-jetty12:3.13.2")
     testImplementation("org.apache.httpcomponents.client5:httpclient5:5.6.5")
     testImplementation("io.projectreactor:reactor-test:3.9.0")
-    testImplementation("io.swagger.parser.v3:swagger-parser:2.1.49")
     testImplementation("javax.xml.bind:jaxb-api:2.3.1")
     // Explicit agent-jar for Mockito's inline mock maker, see the mockitoAgent configuration declaration above.
     mockitoAgent("org.mockito:mockito-core") { isTransitive = false }
@@ -395,6 +391,13 @@ tasks.register<Exec>("format") {
     description = "Formats all code"
     workingDir = rootProject.projectDir.parentFile
     commandLine("infra/script/ktfmt.sh", "--all")
+}
+
+tasks.register<Exec>("lintOpenApi") {
+    group = "verification"
+    description = "Lints the generated OpenAPI document"
+    workingDir = rootProject.projectDir.parentFile
+    commandLine("infra/script/openapi-lint.sh")
 }
 
 tasks.withType<Jar> {
