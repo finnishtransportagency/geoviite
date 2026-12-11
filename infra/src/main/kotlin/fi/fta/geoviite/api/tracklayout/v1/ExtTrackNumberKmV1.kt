@@ -26,14 +26,12 @@ data class ExtTrackNumberKmsV1(
 data class ExtTrackKmV1(
     @JsonProperty(TYPE) val type: ExtTrackKmTypeV1,
     @Schema(type = "string", format = "km-number", example = "0012") @JsonProperty(KM_NUMBER) val kmNumber: KmNumber,
-    @Schema(type = "string", format = "decimal", example = "1234.123") @JsonProperty(KM_START_M) val startM: BigDecimal,
-    @Schema(type = "string", format = "decimal", example = "2345.456") @JsonProperty(KM_END_M) val endM: BigDecimal,
+    @Schema(implementation = Number::class, example = "1234.123") @JsonProperty(KM_START_M) val startM: BigDecimal,
+    @Schema(implementation = Number::class, example = "2345.456") @JsonProperty(KM_END_M) val endM: BigDecimal,
     @JsonProperty(OFFICIAL_LOCATION) val officialLocation: ExtKmPostOfficialLocationV1?,
     @JsonProperty(COORDINATE_LOCATION) val location: ExtCoordinateV1,
 ) {
-    @Schema(type = "number", format = "decimal", example = "1111.333")
-    @JsonProperty(KM_LENGTH)
-    val kmLength = endM - startM
+    @Schema(implementation = Number::class, example = "1111.333") @JsonProperty(KM_LENGTH) val kmLength = endM - startM
 }
 
 @Schema(title = "Vastaus: Ratanumeron ratakilometrit")

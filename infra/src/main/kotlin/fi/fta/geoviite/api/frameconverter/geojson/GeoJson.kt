@@ -2,7 +2,7 @@ package fi.fta.geoviite.api.frameconverter.geojson
 
 import io.swagger.v3.oas.annotations.media.Schema
 
-@Schema(hidden = true, name = "GeoJSON FeatureCollection")
+@Schema(hidden = true, title = "GeoJSON FeatureCollection")
 interface GeoJsonFeatureCollection {
     @get:Schema(type = "string", allowableValues = ["FeatureCollection"])
     val type: GeoJsonType
@@ -16,7 +16,7 @@ enum class GeoJsonType {
     Feature,
 }
 
-@Schema(hidden = true, name = "GeoJSON Feature")
+@Schema(hidden = true, title = "GeoJSON Feature")
 interface GeoJsonFeature {
     @get:Schema(type = "string", allowableValues = ["Feature"])
     val type: GeoJsonType
@@ -26,13 +26,13 @@ interface GeoJsonFeature {
     val properties: GeoJsonProperties?
 }
 
-@Schema(hidden = true, name = "GeoJSON Geometry") interface GeoJsonGeometry
+@Schema(hidden = true, title = "GeoJSON Geometry") interface GeoJsonGeometry
 
 enum class GeoJsonGeometryType {
     Point
 }
 
-@Schema(hidden = true, name = "GeoJSON Point")
+@Schema(hidden = true, title = "GeoJSON Point")
 data class GeoJsonGeometryPoint(@get:Schema(example = "[259348.205, 6804094.515]") val coordinates: List<Double>) :
     GeoJsonGeometry {
     @get:Schema(type = "string", allowableValues = ["Point"]) val type: GeoJsonGeometryType = GeoJsonGeometryType.Point
@@ -42,4 +42,4 @@ data class GeoJsonGeometryPoint(@get:Schema(example = "[259348.205, 6804094.515]
     }
 }
 
-@Schema(hidden = true, name = "GeoJSON Properties") interface GeoJsonProperties
+@Schema(hidden = true, title = "GeoJSON Properties") interface GeoJsonProperties

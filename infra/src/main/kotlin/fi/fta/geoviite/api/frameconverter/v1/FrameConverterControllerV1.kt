@@ -15,6 +15,8 @@ import io.swagger.v3.oas.annotations.media.ArraySchema
 import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.parameters.RequestBody
+import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.responses.ApiResponses
 import io.swagger.v3.oas.annotations.tags.Tag
 import java.math.BigDecimal
 import org.slf4j.Logger
@@ -43,6 +45,20 @@ constructor(
     @Operation(
         summary = FRAME_CONVERTER_OPENAPI_TRACK_ADDRESS_TO_COORDINATE_SINGLE_SUMMARY,
         description = FRAME_CONVERTER_OPENAPI_TRACK_ADDRESS_TO_COORDINATE_SINGLE_DESCRIPTION,
+    )
+    @ApiResponses(
+        value =
+            [
+                ApiResponse(
+                    responseCode = "200",
+                    description = "Rataosoitteesta koordinaatteihin muuntaminen onnistui.",
+                ),
+                ApiResponse(
+                    responseCode = "4XX",
+                    description = "Asiakasvirhe.",
+                    content = [Content(schema = Schema(hidden = true))],
+                ),
+            ]
     )
     fun trackAddressToCoordinateRequestSingle(
         @Parameter(description = FRAME_CONVERTER_OPENAPI_COORDINATE_SYSTEM)
@@ -123,6 +139,17 @@ constructor(
         summary = FRAME_CONVERTER_OPENAPI_TRACK_ADDRESS_TO_COORDINATE_BATCH_SUMMARY,
         description = FRAME_CONVERTER_OPENAPI_TRACK_ADDRESS_TO_COORDINATE_BATCH_DESCRIPTION,
     )
+    @ApiResponses(
+        value =
+            [
+                ApiResponse(responseCode = "200", description = "Rataosoitteiden erämuunnos onnistui."),
+                ApiResponse(
+                    responseCode = "4XX",
+                    description = "Asiakasvirhe.",
+                    content = [Content(schema = Schema(hidden = true))],
+                ),
+            ]
+    )
     fun trackAddressToCoordinateRequestBatch(
         @Parameter(description = FRAME_CONVERTER_OPENAPI_COORDINATE_SYSTEM)
         @RequestParam(COORDINATE_SYSTEM_PARAM, required = false, defaultValue = "EPSG:3067")
@@ -163,6 +190,20 @@ constructor(
     @Operation(
         summary = FRAME_CONVERTER_OPENAPI_COORDINATE_TO_TRACK_ADDRESS_SINGLE_SUMMARY,
         description = FRAME_CONVERTER_OPENAPI_COORDINATE_TO_TRACK_ADDRESS_SINGLE_DESCRIPTION,
+    )
+    @ApiResponses(
+        value =
+            [
+                ApiResponse(
+                    responseCode = "200",
+                    description = "Koordinaatista rataosoitteeseen muuntaminen onnistui.",
+                ),
+                ApiResponse(
+                    responseCode = "4XX",
+                    description = "Asiakasvirhe.",
+                    content = [Content(schema = Schema(hidden = true))],
+                ),
+            ]
     )
     fun coordinateToTrackAddressRequestSingle(
         @Parameter(description = FRAME_CONVERTER_OPENAPI_COORDINATE_SYSTEM)
@@ -237,6 +278,17 @@ constructor(
     @Operation(
         summary = FRAME_CONVERTER_OPENAPI_COORDINATE_TO_TRACK_ADDRESS_BATCH_SUMMARY,
         description = FRAME_CONVERTER_OPENAPI_COORDINATE_TO_TRACK_ADDRESS_BATCH_DESCRIPTION,
+    )
+    @ApiResponses(
+        value =
+            [
+                ApiResponse(responseCode = "200", description = "Koordinaattien erämuunnos rataosoitteisiin onnistui."),
+                ApiResponse(
+                    responseCode = "4XX",
+                    description = "Asiakasvirhe.",
+                    content = [Content(schema = Schema(hidden = true))],
+                ),
+            ]
     )
     fun coordinateToTrackAddressRequestBatch(
         @Parameter(description = FRAME_CONVERTER_OPENAPI_COORDINATE_SYSTEM)
