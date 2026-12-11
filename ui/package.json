@@ -54,6 +54,8 @@
     "dependencies": {
         "@fontsource/open-sans": "^5.3.0",
         "@jcoreio/async-throttle": "^1.7.0",
+        "@openfeature/react-sdk": "^1.4.1",
+        "@openfeature/web-sdk": "^1.10.0",
         "@reduxjs/toolkit": "^2.16.0",
         "date-fns": "^4.4.0",
         "i18next": "^26.7.2",

@@ -101,7 +101,6 @@ geoviite:
     bulk-transfers-enabled: "${RATKO_BULK_TRANSFERS_ENABLED:false}"
     tasks:
       push:
-        enabled: "${RATKO_PUSH_ENABLED:true}"
         cron: "0 * * * * *"
 
       operational-points-fetch:
@@ -162,4 +161,13 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "backend | ext-api"
+geoviite:
+  feature-flags:
+    provider: ssm
 

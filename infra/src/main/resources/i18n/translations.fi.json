@@ -2225,6 +2225,7 @@
         "no-publications": "Ei julkaisuja.",
         "show-more": "Näytä lisää",
         "publication-status": "Raiteiden ja vaihteiden vienti",
+        "ratko-push-disabled": "Vienti Ratkoon ei ole käytössä",
         "actions": "Toiminnot",
         "show-split-info": "Näytä raiteen jakamisen tiedot",
         "mark-as-successful": "Salli julkaisuun liittyvien raiteiden muokkaus",
