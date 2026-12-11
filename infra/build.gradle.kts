@@ -435,27 +435,6 @@ tasks.register<Test>("integrationtest-without-cache") {
     enableAssertions = true
 }
 
-tasks.register<Test>("ui-test-selenium-local") {
-    environment("TZ", "Europe/Helsinki")
-    testClassesDirs = sourceSets["test"].output.classesDirs
-    classpath = sourceSets["test"].runtimeClasspath
-    useJUnitPlatform()
-    enableAssertions = true
-}
-
-tasks.register<Test>("ui-test-selenium-docker") {
-    //     Unfortunately not dynamically assigned from the .env file yet :(
-    environment("DB_URL", "host.docker.internal:5446/geoviite")
-    environment("E2E_URL_GEOVIITE", "http://host.docker.internal:9004/app/index.html")
-    environment("E2E_REMOTE_SELENIUM_HUB_ENABLED", "true")
-    environment("E2E_URL_REMOTE_SELENIUM_HUB", "http://host.docker.internal:4444")
-
-    testClassesDirs = sourceSets["test"].output.classesDirs
-    classpath = sourceSets["test"].runtimeClasspath
-    useJUnitPlatform()
-    enableAssertions = true
-}
-
 tasks.withType<AbstractArchiveTask> {
     isPreserveFileTimestamps = false
     isReproducibleFileOrder = true

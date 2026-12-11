@@ -59,8 +59,6 @@ services:
       POSTGRES_USER: ${DB_USERNAME}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
-    ports:
-      - ${HOST_PORT_DB}:5432
     healthcheck:
       test: [ "CMD", "pg_isready" ]
       interval: 2s
@@ -70,37 +68,6 @@ services:
   test-postgres-service:
     extends:
       service: postgres-service
-    ports: !override
-      - ${HOST_PORT_DB_TEST}:5432
-
-  backend:
-    image: ${IMAGE_DISTRIBUTION}
-    depends_on:
-      distribution-build:
-        condition: service_completed_successfully
-      postgres-service:
-        condition: service_healthy
-    environment:
-      DB_URL: postgres-service/${DB_NAME}
-      DB_USERNAME: ${DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD}
-      SPRING_PROFILES_ACTIVE: noauth,backend,static-fileserver
-      RATKO_FAKE_OID_GENERATOR_ENABLED: true
-    ports:
-      - ${HOST_PORT_GEOVIITE}:8080
-    healthcheck:
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '"]
-      interval: 5s
-      timeout: 1s
-      retries: 20
-
-  ext-api:
-    extends:
-      service: backend
-    environment:
-      SPRING_PROFILES_ACTIVE: noauth,ext-api
-    ports: !override
-      - ${HOST_PORT_GEOVIITE_EXT_API}:8080
 
   backend-unit-tests:
     image: ${IMAGE_BACKEND}
@@ -170,8 +137,6 @@ services:
       - SE_NODE_MAX_SESSIONS=8
     ports:
       - ${HOST_PORT_GEOVIITE_E2E_BROWSER_CHROME}:4444
-      - ${HOST_PORT_GEOVIITE_E2E_BROWSER_VNC}:7900
-      - ${HOST_PORT_GEOVIITE_E2E_BROWSER_VNC_SERVER}:5900
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
