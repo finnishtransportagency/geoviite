@@ -31,7 +31,7 @@ data class ExtTrackKmV1(
     @JsonProperty(OFFICIAL_LOCATION) val officialLocation: ExtKmPostOfficialLocationV1?,
     @JsonProperty(COORDINATE_LOCATION) val location: ExtCoordinateV1,
 ) {
-    @Schema(type = "number", format = "decimal", example = "1111.333")
+    @get:Schema(implementation = Number::class, example = "1111.333")
     @JsonProperty(KM_LENGTH)
     val kmLength = endM - startM
 }

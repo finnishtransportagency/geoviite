@@ -34,7 +34,7 @@ jobs:
           for file in $CHANGED_FILES; do
             if [[ "$file" =~ ^ui/ ]] || [[ "$file" == ".prettierrc.json" ]]; then
               FRONTEND=true
-            elif [[ "$file" =~ ^infra/ ]] || [[ "$file" =~ ^docker-images/ ]]; then
+            elif [[ "$file" =~ ^infra/ ]] || [[ "$file" =~ ^docker-images/ ]] || [[ "$file" == "redocly.yaml" ]]; then
               BACKEND=true
             elif [[ "$file" =~ ^\.github/workflows/ ]]; then
               WORKFLOWS=true
@@ -137,6 +137,16 @@ jobs:
         run: |
           cd infra
           ./run_it_tests.sh
+
+      - name: Setup Node.js for OpenAPI lint
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.14.1'
+
+      - name: Lint OpenAPI document
+        run: |
+          cd infra
+          ./gradlew lintOpenApi
 
       - name: Run DAO integration tests without cache in infra (backend)
         run: |
