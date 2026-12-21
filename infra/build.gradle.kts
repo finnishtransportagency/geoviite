@@ -16,7 +16,7 @@ import org.springframework.boot.gradle.tasks.run.BootRun
 import com.github.psxpaul.task.JavaExecFork
 
 val geotoolsVersion = "34.4"
-val kotlinVersion = "2.4.21"
+val kotlinVersion = "2.5.0"
 val awsSdkVersion = "2.59.14"
 
 plugins {
@@ -25,8 +25,8 @@ plugins {
     id("com.github.jk1.dependency-license-report") version "3.1.6"
     id("com.github.psxpaul.execfork") version "0.2.2"
     // Should match kotlinVersion above, but the val isn't usable in the plugins block
-    kotlin("jvm") version "2.4.21"
-    kotlin("plugin.spring") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.spring") version "2.5.0"
 }
 
 // Mockito's inline mock maker needs to attach as a Java agent. Since JDK 21, self-attaching is deprecated.
