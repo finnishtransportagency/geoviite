@@ -31,6 +31,7 @@ import fi.fta.geoviite.infra.ratko.model.RatkoLocationTrack
 import fi.fta.geoviite.infra.ratko.model.RatkoMetadataAsset
 import fi.fta.geoviite.infra.ratko.model.RatkoOid
 import fi.fta.geoviite.infra.ratko.model.RatkoOperationalPointAssetsResponse
+import fi.fta.geoviite.infra.ratko.model.RatkoOperationalPointFetchResult
 import fi.fta.geoviite.infra.ratko.model.RatkoOperationalPointParse
 import fi.fta.geoviite.infra.ratko.model.RatkoPlan
 import fi.fta.geoviite.infra.ratko.model.RatkoPlanId
@@ -50,6 +51,7 @@ import fi.fta.geoviite.infra.split.Split
 import fi.fta.geoviite.infra.tracklayout.LayoutSwitch
 import fi.fta.geoviite.infra.tracklayout.LayoutTrackNumber
 import fi.fta.geoviite.infra.tracklayout.LocationTrack
+import fi.fta.geoviite.infra.tracklayout.OperationalPoint
 import java.time.Duration
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -563,9 +565,10 @@ class RatkoClient @Autowired constructor(val client: RatkoWebClient) {
         putWithoutResponseBody(ROUTE_NUMBER_PATH, routeNumber, PROPERTIES, RatkoPushTargetTrackNumber(routeNumber))
     }
 
-    fun fetchOperationalPoints(): List<RatkoOperationalPointParse> {
+    fun fetchOperationalPoints(): RatkoOperationalPointFetchResult {
         logger.integrationCall("fetchOperationalPoints")
         val allPoints = mutableListOf<RatkoOperationalPointParse>()
+        val receivedIds = mutableSetOf<Oid<OperationalPoint>>()
         var pageNumber = 0
         do {
             logger.info("fetching operational points for page $pageNumber")
@@ -590,8 +593,9 @@ class RatkoClient @Autowired constructor(val client: RatkoWebClient) {
                 }
             val validOperationalPointsInPage = allAssetsInPage.mapNotNull { parseAsset(it, logger) }
             allPoints.addAll(validOperationalPointsInPage)
+            allAssetsInPage.forEach { asset -> receivedIds.add(Oid(asset.id)) }
         } while (allAssetsInPage.size == 100)
-        return allPoints
+        return RatkoOperationalPointFetchResult(allPoints, receivedIds)
     }
 
     fun startNewBulkTransfer(split: Split): Pair<IntId<BulkTransfer>, BulkTransferState> {

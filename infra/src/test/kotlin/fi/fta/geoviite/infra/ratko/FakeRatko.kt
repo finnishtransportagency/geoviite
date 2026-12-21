@@ -578,10 +578,19 @@ class FakeRatko(port: Int) {
         }
 
     fun hasOperationalPoints(points: List<RatkoOperationalPointParse>) {
+        hasOperationalPointAssets(points.map(::marshallOperationalPoint))
+    }
+
+    // Assets that exist in Ratko but have no locations, so parsing them fails
+    fun hasUnparseableOperationalPoints(points: List<RatkoOperationalPointParse>) {
+        hasOperationalPointAssets(points.map { point -> marshallOperationalPoint(point).copy(locations = emptyList()) })
+    }
+
+    private fun hasOperationalPointAssets(assets: List<RatkoOperationalPointAsset>) {
         wireMock.stubFor(
             post(urlPathEqualTo("/api/assets/v1.2/search"))
                 .withRequestBody(equalToJson("""{"assetType":"railway_traffic_operating_point"}""", true, true))
-                .willReturn(okJson(RatkoOperationalPointAssetsResponse(points.map(::marshallOperationalPoint))))
+                .willReturn(okJson(RatkoOperationalPointAssetsResponse(assets)))
         )
     }
 

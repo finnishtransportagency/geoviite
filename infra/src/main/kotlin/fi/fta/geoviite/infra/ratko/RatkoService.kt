@@ -97,9 +97,9 @@ constructor(
 
     fun updateOperationalPointsFromRatko() {
         lockDao.runWithLock(DatabaseLock.RATKO_OPERATIONAL_POINTS_FETCH, databaseLockDuration) {
-            val points = ratkoClient.fetchOperationalPoints()
+            val fetched = ratkoClient.fetchOperationalPoints()
             transactionTemplate.execute {
-                ratkoOperationalPointDao.updateOperationalPoints(points)
+                ratkoOperationalPointDao.updateOperationalPoints(fetched.points, fetched.receivedIds)
                 ratkoLocalService.updateLayoutPointsFromIntegrationTable()
             }
         }

@@ -1430,6 +1430,39 @@ constructor(
     }
 
     @Test
+    fun `operational point that Ratko still returns but cannot be parsed is not deleted`() {
+        val trackNumberId =
+            trackNumberService
+                .saveDraft(
+                    LayoutBranch.main,
+                    trackNumber(testDBService.getUnusedTrackNumber(), draft = true),
+                    TmpReferenceLineGeometry.empty,
+                )
+                .id
+        trackNumberService.insertExternalId(LayoutBranch.main, trackNumberId, Oid("5.5.5.5.5"))
+        val station = ratkoOperationalPoint("1.2.3.4.8", "Station", trackNumberOid = "5.5.5.5.5")
+
+        fakeRatko.hasOperationalPoints(listOf(station))
+        ratkoService.updateOperationalPointsFromRatko()
+
+        fakeRatko.hasUnparseableOperationalPoints(listOf(station))
+        ratkoService.updateOperationalPointsFromRatko()
+
+        ratkoOperationalPointDao.listLatestVersions().also { versions ->
+            assertEquals(1, versions.size)
+            assertEquals(false, versions[0].deleted)
+            assertEquals(1, versions[0].version)
+        }
+        operationalPointDao
+            .list(mainDraftContext.context, true)
+            .filter { it.origin == OperationalPointOrigin.RATKO }
+            .also { points ->
+                assertEquals(1, points.size)
+                assertEquals(OperationalPointState.IN_USE, points.first().state)
+            }
+    }
+
+    @Test
     fun `deleted operational point is restored when recreated in Ratko`() {
         val trackNumberId =
             trackNumberService
