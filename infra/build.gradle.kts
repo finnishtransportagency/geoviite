@@ -17,7 +17,7 @@ import com.github.psxpaul.task.JavaExecFork
 
 val geotoolsVersion = "34.4"
 val kotlinVersion = "2.4.21"
-val awsSdkVersion = "2.59.14"
+val awsSdkVersion = "2.60.4"
 
 plugins {
     id("org.springframework.boot") version "4.1.2"
@@ -58,7 +58,7 @@ dependencies {
 
     // Spring Boot 4.1 manages Jetty core (jetty-bom) at 12.1.10, but wiremock-jetty12:3.13.2 pulls in
     // jetty-ee10-* at 12.0.30, causing NoSuchMethodError (e.g. Environment.ensure) from mixed Jetty versions.
-    testImplementation(platform("org.eclipse.jetty.ee10:jetty-ee10-bom:12.1.15"))
+    testImplementation(platform("org.eclipse.jetty.ee10:jetty-ee10-bom:12.1.16"))
 
     // Override versions for transitive deps with known vulnerabilities
     // Note: Idea dependency analyzer doesn't understand these, so it might show conflict warning for versions, but
@@ -137,7 +137,7 @@ dependencies {
     // Version controlled by ext["selenium.version"] above. That one is needed to manage transitive spring deps as well.
     testImplementation("org.seleniumhq.selenium:selenium-java")
     testImplementation("org.wiremock:wiremock-jetty12:3.13.2")
-    testImplementation("org.apache.httpcomponents.client5:httpclient5:5.6.5")
+    testImplementation("org.apache.httpcomponents.client5:httpclient5:5.6.6")
     testImplementation("io.projectreactor:reactor-test:3.9.0")
     testImplementation("javax.xml.bind:jaxb-api:2.3.1")
     // Explicit agent-jar for Mockito's inline mock maker, see the mockitoAgent configuration declaration above.
