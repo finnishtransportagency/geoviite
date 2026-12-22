@@ -20,7 +20,7 @@ val kotlinVersion = "2.5.0"
 val awsSdkVersion = "2.59.14"
 
 plugins {
-    id("org.springframework.boot") version "4.1.2"
+    id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
     id("com.github.jk1.dependency-license-report") version "3.1.6"
     id("com.github.psxpaul.execfork") version "0.2.2"
@@ -54,7 +54,7 @@ ext["selenium.version"] = "4.41.0"
 dependencies {
     // Geoviite mainly uses Spring 4 default of Jackson 3 (version managed by spring), but some
     // dependencies also use the older Jackson 2. Versions 2 & 3 can co-exist safely.
-    implementation(platform("com.fasterxml.jackson:jackson-bom:2.23.0"))
+    implementation(platform("com.fasterxml.jackson:jackson-bom:2.23.1"))
 
     // Spring Boot 4.1 manages Jetty core (jetty-bom) at 12.1.10, but wiremock-jetty12:3.13.2 pulls in
     // jetty-ee10-* at 12.0.30, causing NoSuchMethodError (e.g. Environment.ensure) from mixed Jetty versions.
@@ -89,7 +89,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webflux")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     runtimeOnly("org.springframework.boot:spring-boot-properties-migrator")
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.0")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
     implementation("org.jetbrains.kotlin:kotlin-reflect:$kotlinVersion")
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:$kotlinVersion")
     implementation("tools.jackson.module:jackson-module-kotlin")
