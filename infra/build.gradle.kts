@@ -94,6 +94,9 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:$kotlinVersion")
     implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("tools.jackson.dataformat:jackson-dataformat-yaml")
+    // Log4j2 reads log4j2.yml with Jackson 2 only. springdoc used to bring this in transitively, but dropped it in
+    // 3.2.1; without it Log4j silently falls back to its default config.
+    runtimeOnly("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
     implementation("com.zaxxer:HikariCP:7.1.0")
     implementation("org.flywaydb:flyway-core:11.20.3")
     implementation("org.flywaydb:flyway-database-postgresql:11.20.3")
