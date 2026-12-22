@@ -122,7 +122,7 @@ dependencies {
     // Used by postgresql driver as runtime, but kotlin needs it at compile-time for nullability annotations
     compileOnly("org.checkerframework:checker-qual:3.55.1")
     implementation("jakarta.activation:jakarta.activation-api:2.1.4")
-    implementation("jakarta.xml.bind:jakarta.xml.bind-api:4.0.5")
+    implementation("jakarta.xml.bind:jakarta.xml.bind-api:4.0.6")
     implementation("com.github.davidmoten:rtree2:0.9.3")
     implementation("commons-validator:commons-validator:1.11.0") {
         exclude("commons-logging", "commons-logging")
@@ -132,7 +132,7 @@ dependencies {
     implementation("org.jgrapht:jgrapht-core:1.5.3")
     implementation("com.fasterxml.uuid:java-uuid-generator:5.2.0")
     compileOnly("org.springframework.boot:spring-boot-devtools")
-    runtimeOnly("org.glassfish.jaxb:jaxb-runtime:4.0.9")
+    runtimeOnly("org.glassfish.jaxb:jaxb-runtime:4.0.10")
     annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-webmvc-test")
