@@ -156,7 +156,7 @@ data class RatkoOperationalPointAsset(
             ?.let { v -> T::class.java.enumConstants.find { c -> c.name == v } }
 }
 
-data class IncomingRatkoAssetLocation(val nodecollection: IncomingRatkoNodes)
+data class IncomingRatkoAssetLocation(val nodecollection: IncomingRatkoNodes, val priority: Int? = null)
 
 data class IncomingRatkoNodes(val nodes: Collection<IncomingRatkoNode> = listOf())
 

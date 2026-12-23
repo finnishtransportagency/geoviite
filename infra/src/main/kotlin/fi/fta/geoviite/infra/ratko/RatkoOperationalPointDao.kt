@@ -41,24 +41,26 @@ fun toRatkoOperationalPoint(rs: ResultSet): RatkoOperationalPoint {
 @Component
 class RatkoOperationalPointDao(jdbcTemplateParam: NamedParameterJdbcTemplate?) : DaoBase(jdbcTemplateParam) {
     @Transactional
-    fun updateOperationalPoints(newPoints: List<RatkoOperationalPointParse>) {
+    fun updateOperationalPoints(
+        newPoints: List<RatkoOperationalPointParse>,
+        receivedIds: Set<Oid<OperationalPoint>> = newPoints.map { point -> point.externalId }.toSet(),
+    ) {
         logger.info("Writing ${newPoints.size} operational points")
         jdbcTemplate.setUser()
 
-        deleteRemovedPoints(newPoints)
+        deleteRemovedPoints(receivedIds)
         upsertPoints(newPoints)
     }
 
-    private fun deleteRemovedPoints(newPoints: List<RatkoOperationalPointParse>) {
+    private fun deleteRemovedPoints(receivedIds: Set<Oid<OperationalPoint>>) {
         val oldPointsIds =
             jdbcTemplate.query("""select external_id from integrations.ratko_operational_point""") { rs, _ ->
                 rs.getOid<OperationalPoint>("external_id")
             }
-        val newPointsIds = newPoints.map { point -> point.externalId }.toSet()
         jdbcTemplate.batchUpdate(
             """delete from integrations.ratko_operational_point where external_id = :id""",
             oldPointsIds
-                .filter { id -> !newPointsIds.contains(id) }
+                .filter { id -> !receivedIds.contains(id) }
                 .map { id -> mapOf("id" to id.toString()) }
                 .toTypedArray(),
         )
