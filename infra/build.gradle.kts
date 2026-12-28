@@ -20,7 +20,7 @@ val kotlinVersion = "2.5.0"
 val awsSdkVersion = "2.61.1"
 
 plugins {
-    id("org.springframework.boot") version "4.2.0"
+    id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
     id("com.github.jk1.dependency-license-report") version "3.1.6"
     id("com.github.psxpaul.execfork") version "0.2.2"
