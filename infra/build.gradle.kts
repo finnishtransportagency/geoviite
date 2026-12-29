@@ -17,7 +17,7 @@ import com.github.psxpaul.task.JavaExecFork
 
 val geotoolsVersion = "34.4"
 val kotlinVersion = "2.5.0"
-val awsSdkVersion = "2.61.1"
+val awsSdkVersion = "2.61.5"
 
 plugins {
     id("org.springframework.boot") version "4.2.1"
@@ -140,8 +140,8 @@ dependencies {
     // Version controlled by ext["selenium.version"] above. That one is needed to manage transitive spring deps as well.
     testImplementation("org.seleniumhq.selenium:selenium-java")
     testImplementation("org.wiremock:wiremock-jetty12:3.13.3")
-    testImplementation("org.apache.httpcomponents.client5:httpclient5:5.6.6")
-    testImplementation("io.projectreactor:reactor-test:3.9.0")
+    testImplementation("org.apache.httpcomponents.client5:httpclient5:5.7")
+    testImplementation("io.projectreactor:reactor-test:3.9.1")
     testImplementation("javax.xml.bind:jaxb-api:2.3.1")
     // Explicit agent-jar for Mockito's inline mock maker, see the mockitoAgent configuration declaration above.
     mockitoAgent("org.mockito:mockito-core") { isTransitive = false }
