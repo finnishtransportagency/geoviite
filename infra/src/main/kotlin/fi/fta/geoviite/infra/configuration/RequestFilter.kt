@@ -8,6 +8,7 @@ import com.auth0.jwt.interfaces.DecodedJWT
 import correlationId
 import currentUser
 import currentUserRole
+import dev.openfeature.sdk.Client
 import fi.fta.geoviite.api.configuration.ExtApiConfiguration
 import fi.fta.geoviite.api.frameconverter.v1.EXT_FRAME_CONVERTER_BASE_PATH
 import fi.fta.geoviite.api.tracklayout.v1.EXT_TRACK_LAYOUT_BASE_PATH
@@ -66,6 +67,8 @@ const val HTTP_HEADER_JWT_DATA = "x-iam-data"
 const val HTTP_HEADER_JWT_ACCESS = "x-iam-accesstoken"
 const val HTTP_HEADER_GEOVIITE_UI_VERSION = "x-geoviite-ui-version"
 
+const val HEALTH_CHECK_LOGGING_FEATURE_FLAG = "health-check-logging"
+
 const val ALGORITHM_RS256 = "RS256"
 const val ALGORITHM_ES256 = "ES256"
 
@@ -89,6 +92,7 @@ constructor(
     private val env: Environment,
     private val environmentInfo: EnvironmentInfo,
     private val localizationService: LocalizationService,
+    private val featureFlags: Client,
 ) : OncePerRequestFilter() {
 
     private val log: Logger = LoggerFactory.getLogger(this::class.java)
@@ -226,17 +230,23 @@ constructor(
             response.writer.write(objectMapper.writeValueAsString(errorResponse.body))
             response.writer.flush()
         } finally {
-            log.apiResponse(request, response, requestIP, startTime, slowRequestThreshold)
+            // ALB health checks hit every target every 30 s; only log them when something is off or asked for
+            val quietHealthCheck =
+                isHealthCheckRequest(request) &&
+                    response.status == HttpServletResponse.SC_OK &&
+                    !featureFlags.getBooleanValue(HEALTH_CHECK_LOGGING_FEATURE_FLAG, false)
+            log.apiResponse(request, response, requestIP, startTime, slowRequestThreshold, logInfo = !quietHealthCheck)
             currentUserRole.clear()
             currentUser.clear()
             correlationId.clear()
         }
     }
 
-    private fun getUser(request: HttpServletRequest): User {
-        val headers = request.headerNames.toList()
+    private fun isHealthCheckRequest(request: HttpServletRequest): Boolean =
+        request.requestURI == "/actuator/health" && request.headerNames.toList().none { h -> h.startsWith("x-iam") }
 
-        return if (request.requestURI == "/actuator/health" && headers.none { h -> h.startsWith("x-iam") }) {
+    private fun getUser(request: HttpServletRequest): User {
+        return if (isHealthCheckRequest(request)) {
             healthCheckUser
         } else if (skipAuth) {
             if (isExtApiRequest(request)) {
