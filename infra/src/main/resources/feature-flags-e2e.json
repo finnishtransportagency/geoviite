@@ -2,5 +2,9 @@
   "ratko-push-enabled": {
     "value": true,
     "ui": true
+  },
+  "health-check-logging": {
+    "value": false,
+    "ui": false
   }
 }

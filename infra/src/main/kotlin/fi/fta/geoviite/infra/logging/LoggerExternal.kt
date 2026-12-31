@@ -26,12 +26,13 @@ fun Logger.apiResponse(
     requestIp: String,
     startTime: Instant,
     slowRequestThreshold: Duration,
+    logInfo: Boolean,
 ) {
     val timeMs = Duration.between(startTime, Instant.now()).toMillis()
     val timingMap = resetCollected()
     if (timeMs > slowRequestThreshold.toMillis()) {
         warn("Slow response: ${responseParams(req, res, requestIp, startTime, timingMap)}")
-    } else if (isInfoEnabled) {
+    } else if (logInfo && isInfoEnabled) {
         info("Response: ${responseParams(req, res, requestIp, startTime, timingMap)}")
     }
 }
